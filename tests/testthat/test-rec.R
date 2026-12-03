@@ -61,6 +61,34 @@ if (requireNamespace("haven", quietly = TRUE) && requireNamespace("sjlabelled", 
   )
 }
 
+test_that("rec preserves internal spaces in replacement text", {
+  expect_identical(
+    rec("Any Disorder", rec = "Any Disorder = Any Mental Disorder"),
+    "Any Mental Disorder"
+  )
+
+  input <- c("Category 1", "Category2", "Unspecified value")
+  expect_identical(
+    rec(input, rec = " Category     1 = New  value ; Category 2 = Another value ; else = copy "),
+    c("New  value", "Another value", "Unspecified value")
+  )
+})
+
+test_that("rec still accepts whitespace around numeric recode syntax", {
+  expect_equal(
+    rec(c(1.25, 1.5, 2, 3, 4, NA), rec = " min : 1.5 = 10 ; 3 : hi = 20 ; else = copy "),
+    c(10, 10, 2, 20, 20, NA)
+  )
+
+  input <- structure(c(1, 2, 3), labels = c(First = 1, Second = 2, Third = 3))
+  result <- rec(input, rec = " 2 = 20 ; else = copy ")
+  expect_equal(as.numeric(result), c(1, 20, 3))
+  expect_equal(
+    attr(result, "labels")[c("First", "Second", "Third")],
+    c(First = 1, Second = 20, Third = 3)
+  )
+})
+
 test_that("rec overwrites columns by name and preserves their order", {
   data <- data.frame(first = c(1, 4, 2), middle = 5:7, last = c(9, 2, 1))
   rownames(data) <- c("a", "b", "c")
