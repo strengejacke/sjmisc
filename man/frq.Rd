@@ -38,8 +38,9 @@ categories are not sorted by frequency. Use \code{"asc"} or
 \code{"desc"} for sorting categories ascending or descending order.}
 
 \item{weights}{Bare name, or name as string, of a variable in \code{x}
-that indicates the vector of weights, which will be applied to weight all
-observations. Default is \code{NULL}, so no weights are used.}
+that indicates the vector of weights. Observations with a missing weight
+are excluded. An observation with a missing value and a known weight
+contributes to the missing-value category. The default is \code{NULL}.}
 
 \item{auto.grp}{Numeric value, indicating the minimum amount of unique
 values in a variable, at which automatic grouping into smaller  units

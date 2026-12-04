@@ -75,6 +75,32 @@ test_that("frq", {
 })
 
 
+test_that("unit weights count missing values in the frequency table", {
+  x <- data.frame(value = c(1, 2, NA), weight = 1)
+  unweighted <- frq(x, value)[[1]]
+  weighted <- frq(x, value, weights = weight)[[1]]
+  columns <- c("val", "frq", "raw.prc", "valid.prc", "cum.prc")
+
+  expect_equal(as.list(weighted[columns]), as.list(unweighted[columns]))
+})
+
+test_that("weighted tables keep missing values that have a known weight", {
+  x <- data.frame(value = c(1, 2, NA, 5, NA, NA),
+                  weight = c(1, 2, 3, NA, NA, 2))
+  weighted <- frq(x, value, weights = weight, show.na = "auto")[[1]]
+
+  expect_equal(weighted$val, c(1, 2, NA))
+  expect_equal(weighted$frq, c(1, 2, 5))
+  expect_equal(weighted$raw.prc, c(12.5, 25, 62.5))
+  expect_equal(weighted$valid.prc, c(33.33, 66.67, NA))
+  expect_equal(attr(weighted, "mean"), 5/3)
+
+  x$value <- sjlabelled::set_labels(x$value, labels = c(One = 1, Two = 2))
+  labelled <- frq(x, value, weights = weight)[[1]]
+  expect_equal(labelled$frq, c(1, 2, 5))
+  expect_equal(labelled$label, c("One", "Two", NA))
+})
+
 v1 <- c(1, 2, 1, 2, 1, 1)
 v2 <- c(1, 2, 1, NA, 1, 1)
 
