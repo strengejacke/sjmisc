@@ -1,5 +1,6 @@
 # sjmisc 2.8.11
 
+* `frq()` can preserve character values such as `"01"` with `coerce.numeric = FALSE` (#140).
 * `flat_table()` keeps fractional weights when calculating percentages (#151).
 * Fix CRAN notes.
 
