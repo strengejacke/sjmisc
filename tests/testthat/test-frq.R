@@ -41,6 +41,26 @@ test_that("frq", {
     frq(e16sex, title = c("1", "2", "3"))
 })
 
+test_that("frq preserves grouping when selecting multiple columns and expressions", {
+  dat <- data.frame(
+    group = c("b", "a", "b", "b", "a", "b", "b", "a", "b"),
+    subgroup = rep(c("x", "x", "y"), 3),
+    one = c(30, 1, 100, 30, 10, 101, 60, 11, 101),
+    two = c(2, 1, 4, 2, 1, 4, 3, 2, 5)
+  )
+  dat <- dplyr::group_by(dat, group, subgroup)
+
+  tables <- frq(dat, one > mean(one), two, show.na = FALSE)
+
+  expect_equal(lapply(tables, attr, "group"), as.list(rep(c("a, x", "b, x", "b, y"), 2)))
+  expect_equal(lapply(tables, attr, "label"), as.list(rep(c("one > mean(one)", "two"), each = 3)))
+  expect_equal(
+    lapply(tables, function(table) as.character(table$val)),
+    c(rep(list(c("FALSE", "TRUE")), 3), list(c("1", "2"), c("2", "3"), c("4", "5")))
+  )
+  expect_equal(lapply(tables, `[[`, "frq"), list(1:2, 2:1, 1:2, 2:1, 2:1, 2:1))
+})
+
 test_that("frq", {
   efc$weights <- abs(rnorm(n = nrow(efc), mean = 1, sd = .5))
   frq(efc, c160age, auto.grp = 5, weights = weights)

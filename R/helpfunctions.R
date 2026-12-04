@@ -28,6 +28,18 @@ build_dot_data <- function(x, qs) {
   # below lapply goes through each of the expressions in dots data
   # and the corresponding subdataframes got with build_col are saved in list out
   out <- lapply(qs, function(dot_expr) build_col(x, dot_expr))
+
+  if (inherits(x, "grouped_df") && length(out) > 1L) {
+    groups <- dplyr::group_vars(x)
+    # Select and transmute each keep the grouping columns. Bind them once
+    # so dplyr can retain the original groups.
+    out <- lapply(out, function(part) {
+      part <- dplyr::ungroup(part)
+      part[setdiff(names(part), groups)]
+    })
+    out <- c(list(x[groups]), out)
+  }
+
   out <- dplyr::bind_cols(out)
   attr(out, "row.names") <- attr(x, "row.names")
   out
