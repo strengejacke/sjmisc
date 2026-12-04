@@ -2,6 +2,7 @@
 
 * `flat_table()` keeps fractional weights when calculating percentages (#151).
 * Fix CRAN notes.
+* Weighted `frq()` tables count missing values that have known weights (#128).
 
 # sjmisc 2.8.8
 

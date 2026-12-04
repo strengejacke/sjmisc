@@ -8,8 +8,9 @@
 #'   categories are not sorted by frequency. Use \code{"asc"} or
 #'   \code{"desc"} for sorting categories ascending or descending order.
 #' @param weights Bare name, or name as string, of a variable in \code{x}
-#'   that indicates the vector of weights, which will be applied to weight all
-#'   observations. Default is \code{NULL}, so no weights are used.
+#'   that indicates the vector of weights. Observations with a missing weight
+#'   are excluded. An observation with a missing value and a known weight
+#'   contributes to the missing-value category. The default is \code{NULL}.
 #' @param auto.grp Numeric value, indicating the minimum amount of unique
 #'   values in a variable, at which automatic grouping into smaller  units
 #'   is done (see \code{\link{group_var}}). Default value for \code{auto.group}
@@ -390,16 +391,14 @@ frq_helper <- function(x, sort.frq, weight.by, cn, auto.grp, title = NULL, show.
   xnum <- sjlabelled::as_numeric(x, keep.labels = FALSE)
 
   if (!is.null(weight.by)) {
-    # make sure, vector and weights have same length, so remove missing from weights
-
-    weight.by[is.na(xnum)] <- NA
-    xnum[is.na(weight.by)] <- NA
+    # Descriptive statistics use rows with both a value and a weight.
+    complete <- !is.na(xnum) & !is.na(weight.by)
     x[is.na(weight.by)] <- NA
 
-    mean.value <- stats::weighted.mean(stats::na.omit(xnum), w = stats::na.omit(weight.by))
+    mean.value <- stats::weighted.mean(xnum[complete], w = weight.by[complete])
 
     if (requireNamespace("datawizard", quietly = TRUE))
-      sd.value <- datawizard::weighted_sd(stats::na.omit(xnum), weights = stats::na.omit(weight.by))
+      sd.value <- datawizard::weighted_sd(xnum[complete], weights = weight.by[complete])
     else
       sd.value <- NA
 
@@ -461,15 +460,7 @@ frq_helper <- function(x, sort.frq, weight.by, cn, auto.grp, title = NULL, show.
 
     # weight data?
     if (!is.null(weight.by)) {
-      dat2 <- data.frame(round(
-        stats::xtabs(
-          weights ~ x,
-          data = data.frame(weights = stats::na.omit(weight.by), x = stats::na.omit(x)),
-          na.action = stats::na.pass,
-          exclude = NULL
-        ),
-        0
-      ))
+      dat2 <- weighted_frq_counts(x, weight.by)
     } else {
       # create frequency table
       dat2 <- data.frame(table(x, useNA = "always"))
@@ -487,15 +478,7 @@ frq_helper <- function(x, sort.frq, weight.by, cn, auto.grp, title = NULL, show.
   } else {
     # weight data?
     if (!is.null(weight.by)) {
-      mydat <- data.frame(round(
-        stats::xtabs(
-          weights ~ x,
-          data = data.frame(weights = stats::na.omit(weight.by), x = stats::na.omit(x)),
-          na.action = stats::na.pass,
-          exclude = NULL
-        ),
-        0
-      ))
+      mydat <- weighted_frq_counts(x, weight.by)
     } else {
       # if we have no labels, do simple frq table
       mydat <- data.frame(table(x, useNA = "always"))
@@ -639,6 +622,19 @@ frq_helper <- function(x, sort.frq, weight.by, cn, auto.grp, title = NULL, show.
   row.names(mydat) <- NULL
 
   mydat
+}
+
+
+weighted_frq_counts <- function(x, weights) {
+  keep <- !is.na(weights)
+  counts <- stats::xtabs(
+    weights ~ x,
+    data = data.frame(weights = weights[keep], x = x[keep]),
+    na.action = stats::na.pass,
+    addNA = TRUE,
+    exclude = NULL
+  )
+  data.frame(round(counts, 0))
 }
 
 
