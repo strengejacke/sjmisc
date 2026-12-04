@@ -1,5 +1,8 @@
 # sjmisc 2.8.11
 
+* `row_means()` and `row_sums()` can round proportional thresholds up or down
+  with `n.round` (#144).
+
 * `frq()` can preserve character values such as `"01"` with `coerce.numeric = FALSE` (#140).
 
 * `descr()` can exclude columns with `show = -c("type", "label")` (#149).

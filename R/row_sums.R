@@ -14,6 +14,10 @@
 #'          }
 #'          If a row's sum of valid (i.e. non-\code{NA}) values is less than \code{n}, \code{NA} will be returned as value for the row mean or sum.
 #' @param var Name of new the variable with the row sums or means.
+#' @param n.round How to round a proportional threshold for a data frame.
+#'   The default, \code{"round"}, uses \code{\link[base]{round}()}. Use
+#'   \code{"ceiling"} to require at least the specified proportion or
+#'   \code{"floor"} to round down.
 #'
 #' @inheritParams to_dummy
 #' @inheritParams rec
@@ -28,8 +32,10 @@
 #'    a \emph{row} in \code{x} has at least \code{n} non-missing values, the
 #'    row mean or sum is returned. If \code{n} is a non-integer value from 0 to 1,
 #'    \code{n} is considered to indicate the proportion of necessary non-missing
-#'    values per row. E.g., if \code{n = .75}, a row must have at least \code{ncol(x) * n}
-#'    non-missing values for the row mean or sum to be calculated. See 'Examples'.
+#'    values per row. The number of selected columns multiplied by this
+#'    proportion is rounded using \code{n.round}. For example, with three
+#'    selected columns and \code{n = .75}, the default requires two non-missing
+#'    values and \code{n.round = "ceiling"} requires three.
 #'
 #' @examples
 #' data(efc)
@@ -74,7 +80,8 @@ row_sums <- function(x, ...) {
 
 #' @rdname row_sums
 #' @export
-row_sums.default <- function(x, ..., n, var = "rowsums", append = TRUE) {
+row_sums.default <- function(x, ..., n, var = "rowsums", append = TRUE,
+                             n.round = c("round", "ceiling", "floor")) {
   # evaluate arguments, generate data
   .dat <- get_dot_data(x, dplyr::quos(...))
 
@@ -83,12 +90,7 @@ row_sums.default <- function(x, ..., n, var = "rowsums", append = TRUE) {
 
   if (is.data.frame(x)) {
 
-    # for Inf-values, use all columns
-    if (is.infinite(n)) n <- ncol(.dat)
-
-    # is 'n' indicating a proportion?
-    digs <- n %% 1
-    if (digs != 0) n <- round(ncol(.dat) * digs)
+    n <- row_required_count(n, ncol(.dat), match.arg(n.round))
 
     # check if we have a data frame with at least two columns
     if (ncol(.dat) < 2) {
@@ -152,7 +154,8 @@ total_mean.data.frame <- function(x, ...) {
 
 #' @rdname row_sums
 #' @export
-row_means.default <- function(x, ..., n, var = "rowmeans", append = TRUE) {
+row_means.default <- function(x, ..., n, var = "rowmeans", append = TRUE,
+                              n.round = c("round", "ceiling", "floor")) {
   # evaluate arguments, generate data
   .dat <- get_dot_data(x, dplyr::quos(...))
 
@@ -160,12 +163,7 @@ row_means.default <- function(x, ..., n, var = "rowmeans", append = TRUE) {
   orix <- x
 
   if (is.data.frame(x)) {
-    # for Inf-values, use all columns
-    if (is.infinite(n)) n <- ncol(.dat)
-
-    # is 'n' indicating a proportion?
-    digs <- n %% 1
-    if (digs != 0) n <- round(ncol(.dat) * digs)
+    n <- row_required_count(n, ncol(.dat), match.arg(n.round))
 
     # check if we have a data frame with at least two columns
     if (ncol(.dat) < 2) {
@@ -202,6 +200,24 @@ row_means.default <- function(x, ..., n, var = "rowmeans", append = TRUE) {
 row_means.mids <- function(x, ..., var = "rowmeans", append = TRUE) {
   rfun <- rowMeans
   row_mids(x = x, ..., var = var, append = append, rfun = rfun)
+}
+
+
+row_required_count <- function(n, columns, n.round) {
+  if (is.infinite(n)) return(columns)
+  proportion <- n %% 1
+  if (proportion == 0) return(n)
+
+  nearest <- round(columns * proportion)
+  if (n.round == "round" || columns == 0) return(nearest)
+
+  # Compare proportions so that 14 of 100 counts as exactly 14%.
+  nearest_proportion <- nearest / columns
+  if (n.round == "ceiling") {
+    nearest + (nearest_proportion < proportion)
+  } else {
+    nearest - (nearest_proportion > proportion)
+  }
 }
 
 

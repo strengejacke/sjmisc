@@ -12,7 +12,14 @@
 \usage{
 row_sums(x, ...)
 
-\method{row_sums}{default}(x, ..., n, var = "rowsums", append = TRUE)
+\method{row_sums}{default}(
+  x,
+  ...,
+  n,
+  var = "rowsums",
+  append = TRUE,
+  n.round = c("round", "ceiling", "floor")
+)
 
 \method{row_sums}{mids}(x, ..., var = "rowsums", append = TRUE)
 
@@ -20,7 +27,14 @@ row_means(x, ...)
 
 total_mean(x, ...)
 
-\method{row_means}{default}(x, ..., n, var = "rowmeans", append = TRUE)
+\method{row_means}{default}(
+  x,
+  ...,
+  n,
+  var = "rowmeans",
+  append = TRUE,
+  n.round = c("round", "ceiling", "floor")
+)
 
 \method{row_means}{mids}(x, ..., var = "rowmeans", append = TRUE)
 }
@@ -47,6 +61,11 @@ If a row's sum of valid (i.e. non-\code{NA}) values is less than \code{n}, \code
 \item{append}{Logical, if \code{TRUE} (the default) and \code{x} is a data frame,
 \code{x} including the new variables as additional columns is returned;
 if \code{FALSE}, only the new variables are returned.}
+
+\item{n.round}{How to round a proportional threshold for a data frame.
+The default, \code{"round"}, uses \code{\link[base]{round}()}. Use
+\code{"ceiling"} to require at least the specified proportion or
+\code{"floor"} to round down.}
 }
 \value{
 For \code{row_sums()}, a data frame with a new variable: the row sums from
@@ -66,8 +85,10 @@ For \code{n}, must be a numeric value from \code{0} to \code{ncol(x)}. If
    a \emph{row} in \code{x} has at least \code{n} non-missing values, the
    row mean or sum is returned. If \code{n} is a non-integer value from 0 to 1,
    \code{n} is considered to indicate the proportion of necessary non-missing
-   values per row. E.g., if \code{n = .75}, a row must have at least \code{ncol(x) * n}
-   non-missing values for the row mean or sum to be calculated. See 'Examples'.
+   values per row. The number of selected columns multiplied by this
+   proportion is rounded using \code{n.round}. For example, with three
+   selected columns and \code{n = .75}, the default requires two non-missing
+   values and \code{n.round = "ceiling"} requires three.
 }
 \examples{
 data(efc)
