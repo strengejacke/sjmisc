@@ -17,7 +17,8 @@ frq(
   out = c("txt", "viewer", "browser"),
   title = NULL,
   encoding = "UTF-8",
-  file = NULL
+  file = NULL,
+  coerce.numeric = TRUE
 )
 }
 \arguments{
@@ -84,6 +85,10 @@ when \code{out} is not \code{"txt"}.}
 
 \item{file}{Destination file, if the output should be saved as file.
 Only used when \code{out} is not \code{"txt"}.}
+
+\item{coerce.numeric}{Logical. Set to \code{FALSE} to keep character values such
+as \code{"01"} in the frequency table. The default converts numeric-looking
+values to numbers. Numeric summaries use the numeric representation.}
 }
 \value{
 A list of data frames with values, value labels, frequencies, raw, valid and
