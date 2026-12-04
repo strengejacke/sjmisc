@@ -71,6 +71,10 @@
 #'     \item{direct value labelling}{value labels for new values can be assigned inside the recode pattern by writing the value label in square brackets after defining the new value in a recode pair, e.g. \code{"15:30=1 [young aged]; 31:55=2 [middle aged]; 56:max=3 [old aged]"}. See 'Examples'.}
 #'   }
 #'
+#'   For text recodes with \code{as.num = FALSE}, R sorts factor levels using
+#'   the current locale. To set a specific order, pass the resulting factor
+#'   to \code{\link[base]{factor}()} and specify \code{levels}, as shown below.
+#'
 #' @note Please note following behaviours of the function:
 #'   \itemize{
 #'     \item the \code{"else"}-token should always be the last argument in the \code{rec}-string.
@@ -146,6 +150,11 @@
 #'
 #' # recode numeric to character
 #' rec(efc$e42dep, rec = "1=first;2=2nd;3=third;else=hi") %>% head()
+#'
+#' # put the levels of a text recode in a specific order
+#' answer <- rec(1:4, rec = "1=YES;2=No;3=Me;4=He", as.num = FALSE)
+#' answer <- factor(answer, levels = c("YES", "No", "Me", "He"))
+#' levels(answer)
 #'
 #' # recode non-numeric factors
 #' data(iris)
@@ -425,7 +434,8 @@ rec_helper <- function(x, recodes, as.num, var.label, val.labels, column_name = 
   }))
 
   # if we found any labels, replace the value label argument
-  if (!is.null(dir.label) && !sjmisc::is_empty(dir.label)) val_lab <- dir.label
+  has_inline_labels <- !is.null(dir.label) && !sjmisc::is_empty(dir.label)
+  if (has_inline_labels) val_lab <- dir.label
 
   # remove possible direct labels from recode pattern
   recodes <- gsub(
@@ -439,24 +449,7 @@ rec_helper <- function(x, recodes, as.num, var.label, val.labels, column_name = 
   # prepare and clean recode string
   # retrieve each single recode command
   rec_string <- unlist(strsplit(recodes, ";", fixed = TRUE))
-
-  # remove spaces
-  rec_string <- gsub(" ", "", rec_string, useBytes = TRUE, fixed = TRUE)
-
-  # remove line breaks
-  rec_string <- gsub("\n", "", rec_string, useBytes = TRUE, fixed = FALSE)
-  rec_string <- gsub("\r", "", rec_string, useBytes = TRUE, fixed = FALSE)
-
-  # replace min and max placeholders
-  rec_string <- gsub("(\\blo\\b)(.*)=(.*)", paste0(as.character(min_val), "\\2=\\3"), rec_string, useBytes = TRUE, perl = TRUE)
-  rec_string <- gsub("(\\bmin\\b)(.*)=(.*)", paste0(as.character(min_val), "\\2=\\3"), rec_string, useBytes = TRUE, perl = TRUE)
-  rec_string <- gsub("(\\bmax\\b)(.*)=(.*)", paste0(as.character(max_val), "\\2=\\3"), rec_string, useBytes = TRUE, perl = TRUE)
-  rec_string <- gsub("(\\bhi\\b)(.*)=(.*)", paste0(as.character(max_val), "\\2=\\3"), rec_string, useBytes = TRUE, perl = TRUE)
-
-  # rec_string <- gsub("(min)\\b", as.character(min_val), rec_string, useBytes = TRUE, perl = TRUE)
-  # rec_string <- gsub("(lo)\\b", as.character(min_val), rec_string, useBytes = TRUE, perl = TRUE)
-  # rec_string <- gsub("(max)\\b", as.character(max_val), rec_string, useBytes = TRUE, perl = TRUE)
-  # rec_string <- gsub("(hi)\\b", as.character(max_val), rec_string, useBytes = TRUE, perl = TRUE)
+  rec_string <- trim(gsub("[\r\n]", "", rec_string, useBytes = TRUE))
 
   # retrieve all recode-pairs, i.e. all old-value = new-value assignments
   rec_pairs <- strsplit(rec_string, "=", fixed = TRUE)
@@ -469,6 +462,14 @@ rec_helper <- function(x, recodes, as.num, var.label, val.labels, column_name = 
     stop(sprintf("?Syntax error in argument \"%s\"", paste(correct_syntax, collapse = "=")), call. = FALSE)
   }
 
+  rec_pairs <- lapply(rec_pairs, function(pair) {
+    # Match source values without spaces and expand range placeholders.
+    old <- gsub(" ", "", pair[1L], useBytes = TRUE, fixed = TRUE)
+    old <- gsub("\\b(lo|min)\\b", as.character(min_val), old, useBytes = TRUE, perl = TRUE)
+    old <- gsub("\\b(hi|max)\\b", as.character(max_val), old, useBytes = TRUE, perl = TRUE)
+    c(old, trim(pair[2L]))
+  })
+  rec_string <- vapply(rec_pairs, paste, character(1), collapse = "=")
 
   # check for duplicated inputs
   if (anyDuplicated(sapply(rec_pairs, function(i) i[2])) > 0) {
@@ -477,8 +478,18 @@ rec_helper <- function(x, recodes, as.num, var.label, val.labels, column_name = 
     insight::print_color(".\n", "red")
   }
 
+  # Apply the same recodes to label values, including unobserved levels.
+  label_values <- NULL
+  n_rows <- length(x)
+  if (has_inline_labels && is.null(val.labels) && "else=copy" %in% rec_string) {
+    label_values <- attr(x, "labels", exact = TRUE)
+    label_values <- label_values[!is.na(label_values)]
+    if (length(label_values)) x <- c(as.vector(x), unname(label_values))
+  }
+
   # the new, recoded variable
   new_var <- rep(-Inf, length(x))
+  copy_positions <- integer(0)
 
   # now iterate all recode pairs
   # and do each recoding step
@@ -572,6 +583,7 @@ rec_helper <- function(x, recodes, as.num, var.label, val.labels, column_name = 
           # the values at that position of "x" (the old variable),
           # i.e. these values remain unchanged.
           new_var[rep.pos] <- x[rep.pos]
+          copy_positions <- rep.pos
         } else {
           # find all -Inf in new var and replace them with replace value
           new_var[rep.pos] <- new_val
@@ -601,6 +613,15 @@ rec_helper <- function(x, recodes, as.num, var.label, val.labels, column_name = 
 
   # replace remaining -Inf with NA
   if (any(is.infinite(new_var))) new_var[which(new_var == -Inf)] <- NA
+
+  if (length(label_values)) {
+    label_positions <- n_rows + seq_along(label_values)
+    # Explicit recodes and inline labels take precedence over copied labels.
+    copied_values <- setdiff(new_var[copy_positions], c(new_var[-copy_positions], dir.label))
+    keep <- label_positions %in% copy_positions & label_values %in% copied_values
+    val_lab <- c(val_lab, label_values[keep])
+    new_var <- new_var[seq_len(n_rows)]
+  }
 
   # if we have no value labels, but we have reversed labels, add them back now
   if (is.null(val_lab) && !is.null(reversed_value_labels) && n_values <= length(reversed_value_labels)) {

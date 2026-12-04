@@ -15,7 +15,9 @@
 #'   "NA.prc", "mean", "sd", "se", "md", "trimmed", "range", "iqr", "skew"}. There are
 #'   two shortcuts: \code{show = "all"} (default) shows all information,
 #'   \code{show = "short"} just shows n, missing percentage, mean and standard
-#'   deviation.
+#'   deviation. Use a negative selection such as
+#'   \code{show = -c("type", "label")} to exclude columns. Variable names are
+#'   always shown.
 #' @param out Character vector, indicating whether the results should be printed
 #'    to console (\code{out = "txt"}) or as HTML-table in the viewer-pane
 #'    (\code{out = "viewer"}) or browser (\code{out = "browser"}).
@@ -41,6 +43,7 @@
 #'
 #' # show just a few elements
 #' efc %>% select(e42dep, e15relat, c172code) %>% descr(show = "short")
+#' descr(efc, e17age, c160age, show = -c("type", "label"))
 #'
 #' # with grouped data frames
 #' efc %>%
@@ -75,8 +78,17 @@ descr <- function(x,
 
   # select elements that should be shown
 
+  all_columns <- c("type", "label", "n", "NA.prc", "mean", "sd", "se", "md", "trimmed", "range", "iqr", "skew")
+  show_expr <- substitute(show)
+  excludes_columns <- FALSE
+  if (rlang::is_call(show_expr, "-", n = 1L)) {
+    excluded <- eval(show_expr[[2L]], envir = parent.frame())
+    excludes_columns <- is.character(excluded)
+    show <- if (excludes_columns) setdiff(all_columns, excluded) else -excluded
+  }
+
   if ("all" %in% show)
-    show <- c("type", "label", "n", "NA.prc", "mean", "sd", "se", "md", "trimmed", "range", "iqr", "skew")
+    show <- all_columns
   else if ("short" %in% show)
     show <- c("n", "NA.prc", "mean", "sd")
 
@@ -132,7 +144,8 @@ descr <- function(x,
 
   } else {
     dataframes <- descr_helper(dd, max.length)
-    dataframes <- dataframes[, intersect(colnames(dataframes), show)]
+    selected_columns <- intersect(colnames(dataframes), show)
+    dataframes <- dataframes[, selected_columns, drop = !excludes_columns && length(selected_columns) == 1L]
 
     # add class-attr for print-method()
     if (out == "txt")

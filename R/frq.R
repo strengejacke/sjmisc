@@ -43,6 +43,9 @@
 #' @param encoding Character vector, indicating the charset encoding used
 #'   for variable and value labels. Default is \code{"UTF-8"}. Only used
 #'   when \code{out} is not \code{"txt"}.
+#' @param coerce.numeric Logical. Set to \code{FALSE} to keep character values such
+#'   as \code{"01"} in the frequency table. The default converts numeric-looking
+#'   values to numbers. Numeric summaries use the numeric representation.
 #'
 #' @inheritParams descr
 #' @inheritParams to_dummy
@@ -164,7 +167,8 @@ frq <- function(x,
                 out = c("txt", "viewer", "browser"),
                 title = NULL,
                 encoding = "UTF-8",
-                file = NULL) {
+                file = NULL,
+                coerce.numeric = TRUE) {
 
   out <- match.arg(out)
 
@@ -307,7 +311,8 @@ frq <- function(x,
               auto.grp = auto.grp,
               title = gr.title,
               show.na = show.na,
-              min.frq = min.frq
+              min.frq = min.frq,
+              coerce.numeric = coerce.numeric
             )
 
           attr(dummy, "group") <- get_grouped_title(x, grps, i, sep = ", ", long = FALSE)
@@ -340,7 +345,8 @@ frq <- function(x,
             auto.grp = auto.grp,
             title = title,
             show.na = show.na,
-            min.frq = min.frq
+            min.frq = min.frq,
+            coerce.numeric = coerce.numeric
           )
 
         # save data frame for return value
@@ -364,7 +370,8 @@ frq <- function(x,
 }
 
 
-frq_helper <- function(x, sort.frq, weight.by, cn, auto.grp, title = NULL, show.na = TRUE, min.frq = 0) {
+frq_helper <- function(x, sort.frq, weight.by, cn, auto.grp, title = NULL, show.na = TRUE,
+                       min.frq = 0, coerce.numeric = TRUE) {
   # remember type
   vartype <- var_type(x)
 
@@ -425,6 +432,8 @@ frq_helper <- function(x, sort.frq, weight.by, cn, auto.grp, title = NULL, show.
   }
 
 
+  keep_strings <- is.character(x) && !coerce.numeric
+
   # get value labels (if any)
   labels <-
     sjlabelled::get_labels(
@@ -452,12 +461,14 @@ frq_helper <- function(x, sort.frq, weight.by, cn, auto.grp, title = NULL, show.
 
     colnames(dat) <- c("val", "label")
 
-    # character vectors need to be converted with to_value
-    # to avoid NAs, but only if character is non-numeric
-    if (is.character(dat$val) && anyNA(suppressWarnings(as.numeric(dat$val))))
-      dat$val <- sjlabelled::as_numeric(dat$val, keep.labels = FALSE)
-    else
-      dat$val <- as.numeric(dat$val)
+    if (!keep_strings) {
+      # character vectors need to be converted with to_value
+      # to avoid NAs, but only if character is non-numeric
+      if (is.character(dat$val) && anyNA(suppressWarnings(as.numeric(dat$val))))
+        dat$val <- sjlabelled::as_numeric(dat$val, keep.labels = FALSE)
+      else
+        dat$val <- as.numeric(dat$val)
+    }
 
     # weight data?
     if (!is.null(weight.by)) {
@@ -476,7 +487,11 @@ frq_helper <- function(x, sort.frq, weight.by, cn, auto.grp, title = NULL, show.
     }
 
     colnames(dat2) <- c("val", "frq")
-    dat2$val <- sjlabelled::as_numeric(dat2$val, keep.labels = FALSE)
+    if (keep_strings) {
+      dat2$val <- as.character(dat2$val)
+    } else {
+      dat2$val <- sjlabelled::as_numeric(dat2$val, keep.labels = FALSE)
+    }
 
     # join frq table and label columns
     mydat <- suppressMessages(dplyr::full_join(dat, dat2))
@@ -503,7 +518,9 @@ frq_helper <- function(x, sort.frq, weight.by, cn, auto.grp, title = NULL, show.
 
     colnames(mydat) <- c("val", "frq")
 
-    if (!anyNA(suppressWarnings(as.numeric(attr(mydat$val, "levels"))))) {
+    if (keep_strings) {
+      mydat$val <- as.character(mydat$val)
+    } else if (!anyNA(suppressWarnings(as.numeric(attr(mydat$val, "levels"))))) {
       mydat$val <- sjlabelled::as_numeric(mydat$val, keep.labels = FALSE)
     }
 
@@ -591,7 +608,7 @@ frq_helper <- function(x, sort.frq, weight.by, cn, auto.grp, title = NULL, show.
   # "rename" labels for NA values
   if (!is.null(mydat$label)) mydat$label[is.na(mydat$val)] <- NA_character_
 
-  if (!all(is.na(mydat$val))) {
+  if (!keep_strings && !all(is.na(mydat$val))) {
     if (extra.vals == 1) {
       # save original order
       reihe <- sjlabelled::as_numeric(mydat$val, start.at = 1, keep.labels = FALSE)

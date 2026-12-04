@@ -41,6 +41,26 @@ test_that("frq", {
     frq(e16sex, title = c("1", "2", "3"))
 })
 
+test_that("frq preserves grouping when selecting multiple columns and expressions", {
+  dat <- data.frame(
+    group = c("b", "a", "b", "b", "a", "b", "b", "a", "b"),
+    subgroup = rep(c("x", "x", "y"), 3),
+    one = c(30, 1, 100, 30, 10, 101, 60, 11, 101),
+    two = c(2, 1, 4, 2, 1, 4, 3, 2, 5)
+  )
+  dat <- dplyr::group_by(dat, group, subgroup)
+
+  tables <- frq(dat, one > mean(one), two, show.na = FALSE)
+
+  expect_equal(lapply(tables, attr, "group"), as.list(rep(c("a, x", "b, x", "b, y"), 2)))
+  expect_equal(lapply(tables, attr, "label"), as.list(rep(c("one > mean(one)", "two"), each = 3)))
+  expect_equal(
+    lapply(tables, function(table) as.character(table$val)),
+    c(rep(list(c("FALSE", "TRUE")), 3), list(c("1", "2"), c("2", "3"), c("4", "5")))
+  )
+  expect_equal(lapply(tables, `[[`, "frq"), list(1:2, 2:1, 1:2, 2:1, 2:1, 2:1))
+})
+
 test_that("frq", {
   efc$weights <- abs(rnorm(n = nrow(efc), mean = 1, sd = .5))
   frq(efc, c160age, auto.grp = 5, weights = weights)
@@ -57,6 +77,38 @@ test_that("frq", {
 
 v1 <- c(1, 2, 1, 2, 1, 1)
 v2 <- c(1, 2, 1, NA, 1, 1)
+
+
+test_that("frq can retain numeric-looking character values", {
+  x <- c("00", "00", "01", "11", NA_character_)
+  default <- frq(x)[[1]]
+  retained <- frq(x, coerce.numeric = FALSE)[[1]]
+
+  expect_equal(default$val, c(0, 1, 11, NA))
+  expect_identical(retained$val, c("00", "01", "11", NA_character_))
+  expect_equal(retained$frq, c(2, 1, 1, 1))
+  expect_equal(retained$valid.prc, c(50, 25, 25, NA))
+  expect_equal(attr(retained, "mean"), attr(default, "mean"))
+})
+
+test_that("frq joins labels using the original character values", {
+  skip_if_not_installed("haven")
+  x <- haven::labelled(c("01", "01", "1"), c(Padded = "01", Plain = "1", Unused = "02"))
+  retained <- frq(x, coerce.numeric = FALSE, show.na = FALSE)[[1]]
+
+  expect_identical(retained$val, c("01", "1", "02"))
+  expect_identical(retained$label, c("Padded", "Plain", "Unused"))
+  expect_equal(retained$frq, c(2, 1, 0))
+})
+
+test_that("frq forwards character value handling to grouped tables", {
+  x <- data.frame(group = c("a", "a", "b", "b"), code = c("02", "02", "11", "11"))
+  x <- dplyr::group_by(x, group)
+  retained <- frq(x, code, coerce.numeric = FALSE, show.na = FALSE)
+
+  expect_identical(lapply(retained, function(table) table$val), list("02", "11"))
+  expect_equal(lapply(retained, function(table) table$frq), list(2, 2))
+})
 
 test_that("frq, show.na", {
   expect_equal(nrow(frq(v1, show.na = TRUE)[[1]]), 3)
