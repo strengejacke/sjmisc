@@ -1,3 +1,23 @@
+test_that("descr can exclude selected statistics", {
+  dat <- data.frame(group = rep(c("A", "B"), each = 3), value = 1:6, wt = c(1, 2, 3, 3, 2, 1))
+  all_columns <- names(descr(dat, value))
+  expected <- setdiff(all_columns, c("type", "label"))
+
+  result <- descr(dat, value, show = -c("type", "label"))
+  expect_identical(result, descr(dat, value, show = setdiff(expected, "var")))
+  expect_identical(names(descr(dat, value, show = "short")), c("var", "n", "NA.prc", "mean", "sd"))
+
+  only_var <- descr(dat, value, show = -all_columns)
+  expect_s3_class(only_var, "data.frame")
+  expect_identical(names(only_var), "var")
+
+  grouped <- dplyr::group_by(dat, group)
+  grouped_expected <- setdiff(names(descr(grouped, value, weights = wt)[[1]]), c("type", "label"))
+  excluded <- c("type", "label")
+  weighted <- descr(grouped, value, weights = wt, show = -excluded)
+  expect_identical(lapply(weighted, names), rep(list(grouped_expected), 2))
+})
+
 test_that("grouped weighted descriptions use available statistics", {
   dat <- data.frame(
     group = rep(c("A", "B"), each = 4),
