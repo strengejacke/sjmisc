@@ -119,3 +119,23 @@ test_that("rec handles explicit and implicit grouping keys during overwrite", {
   expect_equal(result$am, rep(99, nrow(data)))
   expect_equal(dplyr::group_data(result), dplyr::group_data(data))
 })
+
+test_that("rec preserves copied value labels alongside inline labels", {
+  x <- structure(c(1, 2), labels = c(Yes = 1, No = 2, Other = 8))
+  result <- rec(x, rec = "2=0[No];else=copy")
+
+  expect_equal(
+    result,
+    structure(c(1, 0), labels = c(No = 0, Yes = 1, Other = 8))
+  )
+})
+
+test_that("rec uses an inline label when its value also occurs unchanged", {
+  x <- structure(c(0, 1, 2), labels = c(Zero = 0, Yes = 1, No = 2))
+  result <- rec(x, rec = "2=0[No];else=copy")
+
+  expect_equal(
+    result,
+    structure(c(0, 1, 0), labels = c(No = 0, Yes = 1))
+  )
+})

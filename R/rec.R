@@ -425,7 +425,8 @@ rec_helper <- function(x, recodes, as.num, var.label, val.labels, column_name = 
   }))
 
   # if we found any labels, replace the value label argument
-  if (!is.null(dir.label) && !sjmisc::is_empty(dir.label)) val_lab <- dir.label
+  has_inline_labels <- !is.null(dir.label) && !sjmisc::is_empty(dir.label)
+  if (has_inline_labels) val_lab <- dir.label
 
   # remove possible direct labels from recode pattern
   recodes <- gsub(
@@ -468,8 +469,18 @@ rec_helper <- function(x, recodes, as.num, var.label, val.labels, column_name = 
     insight::print_color(".\n", "red")
   }
 
+  # Apply the same recodes to label values, including unobserved levels.
+  label_values <- NULL
+  n_rows <- length(x)
+  if (has_inline_labels && is.null(val.labels) && "else=copy" %in% rec_string) {
+    label_values <- attr(x, "labels", exact = TRUE)
+    label_values <- label_values[!is.na(label_values)]
+    if (length(label_values)) x <- c(as.vector(x), unname(label_values))
+  }
+
   # the new, recoded variable
   new_var <- rep(-Inf, length(x))
+  copy_positions <- integer(0)
 
   # now iterate all recode pairs
   # and do each recoding step
@@ -563,6 +574,7 @@ rec_helper <- function(x, recodes, as.num, var.label, val.labels, column_name = 
           # the values at that position of "x" (the old variable),
           # i.e. these values remain unchanged.
           new_var[rep.pos] <- x[rep.pos]
+          copy_positions <- rep.pos
         } else {
           # find all -Inf in new var and replace them with replace value
           new_var[rep.pos] <- new_val
@@ -592,6 +604,15 @@ rec_helper <- function(x, recodes, as.num, var.label, val.labels, column_name = 
 
   # replace remaining -Inf with NA
   if (any(is.infinite(new_var))) new_var[which(new_var == -Inf)] <- NA
+
+  if (length(label_values)) {
+    label_positions <- n_rows + seq_along(label_values)
+    # Explicit recodes and inline labels take precedence over copied labels.
+    copied_values <- setdiff(new_var[copy_positions], c(new_var[-copy_positions], dir.label))
+    keep <- label_positions %in% copy_positions & label_values %in% copied_values
+    val_lab <- c(val_lab, label_values[keep])
+    new_var <- new_var[seq_len(n_rows)]
+  }
 
   # if we have no value labels, but we have reversed labels, add them back now
   if (is.null(val_lab) && !is.null(reversed_value_labels) && n_values <= length(reversed_value_labels)) {
