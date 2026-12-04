@@ -439,24 +439,7 @@ rec_helper <- function(x, recodes, as.num, var.label, val.labels, column_name = 
   # prepare and clean recode string
   # retrieve each single recode command
   rec_string <- unlist(strsplit(recodes, ";", fixed = TRUE))
-
-  # remove spaces
-  rec_string <- gsub(" ", "", rec_string, useBytes = TRUE, fixed = TRUE)
-
-  # remove line breaks
-  rec_string <- gsub("\n", "", rec_string, useBytes = TRUE, fixed = FALSE)
-  rec_string <- gsub("\r", "", rec_string, useBytes = TRUE, fixed = FALSE)
-
-  # replace min and max placeholders
-  rec_string <- gsub("(\\blo\\b)(.*)=(.*)", paste0(as.character(min_val), "\\2=\\3"), rec_string, useBytes = TRUE, perl = TRUE)
-  rec_string <- gsub("(\\bmin\\b)(.*)=(.*)", paste0(as.character(min_val), "\\2=\\3"), rec_string, useBytes = TRUE, perl = TRUE)
-  rec_string <- gsub("(\\bmax\\b)(.*)=(.*)", paste0(as.character(max_val), "\\2=\\3"), rec_string, useBytes = TRUE, perl = TRUE)
-  rec_string <- gsub("(\\bhi\\b)(.*)=(.*)", paste0(as.character(max_val), "\\2=\\3"), rec_string, useBytes = TRUE, perl = TRUE)
-
-  # rec_string <- gsub("(min)\\b", as.character(min_val), rec_string, useBytes = TRUE, perl = TRUE)
-  # rec_string <- gsub("(lo)\\b", as.character(min_val), rec_string, useBytes = TRUE, perl = TRUE)
-  # rec_string <- gsub("(max)\\b", as.character(max_val), rec_string, useBytes = TRUE, perl = TRUE)
-  # rec_string <- gsub("(hi)\\b", as.character(max_val), rec_string, useBytes = TRUE, perl = TRUE)
+  rec_string <- trim(gsub("[\r\n]", "", rec_string, useBytes = TRUE))
 
   # retrieve all recode-pairs, i.e. all old-value = new-value assignments
   rec_pairs <- strsplit(rec_string, "=", fixed = TRUE)
@@ -469,6 +452,14 @@ rec_helper <- function(x, recodes, as.num, var.label, val.labels, column_name = 
     stop(sprintf("?Syntax error in argument \"%s\"", paste(correct_syntax, collapse = "=")), call. = FALSE)
   }
 
+  rec_pairs <- lapply(rec_pairs, function(pair) {
+    # Match source values without spaces and expand range placeholders.
+    old <- gsub(" ", "", pair[1L], useBytes = TRUE, fixed = TRUE)
+    old <- gsub("\\b(lo|min)\\b", as.character(min_val), old, useBytes = TRUE, perl = TRUE)
+    old <- gsub("\\b(hi|max)\\b", as.character(max_val), old, useBytes = TRUE, perl = TRUE)
+    c(old, trim(pair[2L]))
+  })
+  rec_string <- vapply(rec_pairs, paste, character(1), collapse = "=")
 
   # check for duplicated inputs
   if (anyDuplicated(sapply(rec_pairs, function(i) i[2])) > 0) {
