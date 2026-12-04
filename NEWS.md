@@ -1,5 +1,7 @@
 # sjmisc 2.8.11
 
+* `row_means()` and `row_sums()` can round proportional thresholds up or down
+  with `n.round` (#144).
 * `flat_table()` keeps fractional weights when calculating percentages (#151).
 * Fix CRAN notes.
 

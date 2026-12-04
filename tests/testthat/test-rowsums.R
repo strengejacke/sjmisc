@@ -34,3 +34,16 @@ test_that("row_sums", {
 
   expect_message(row_sums(dat[, 1, drop = FALSE], n = 0))
 })
+
+test_that("row_sums rounds proportions and keeps count thresholds", {
+  x <- data.frame(q1 = c(1, 2), q2 = c(2, NA), q3 = c(1, 1))
+
+  expect_equal(row_sums(x, n = .75, n.round = "ceiling",
+                        append = FALSE)$rowsums, c(4, NA))
+  expect_equal(row_sums(x, n = .9, n.round = "floor",
+                        append = FALSE)$rowsums, c(4, 3))
+  expect_equal(row_sums(x, n = 2, n.round = "ceiling",
+                        append = FALSE)$rowsums, c(4, 3))
+  expect_equal(row_sums(x, n = Inf, n.round = "floor",
+                        append = FALSE)$rowsums, c(4, NA))
+})
