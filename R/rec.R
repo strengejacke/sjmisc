@@ -71,6 +71,10 @@
 #'     \item{direct value labelling}{value labels for new values can be assigned inside the recode pattern by writing the value label in square brackets after defining the new value in a recode pair, e.g. \code{"15:30=1 [young aged]; 31:55=2 [middle aged]; 56:max=3 [old aged]"}. See 'Examples'.}
 #'   }
 #'
+#'   For text recodes with \code{as.num = FALSE}, R sorts factor levels using
+#'   the current locale. To set a specific order, pass the resulting factor
+#'   to \code{\link[base]{factor}()} and specify \code{levels}, as shown below.
+#'
 #' @note Please note following behaviours of the function:
 #'   \itemize{
 #'     \item the \code{"else"}-token should always be the last argument in the \code{rec}-string.
@@ -146,6 +150,11 @@
 #'
 #' # recode numeric to character
 #' rec(efc$e42dep, rec = "1=first;2=2nd;3=third;else=hi") %>% head()
+#'
+#' # put the levels of a text recode in a specific order
+#' answer <- rec(1:4, rec = "1=YES;2=No;3=Me;4=He", as.num = FALSE)
+#' answer <- factor(answer, levels = c("YES", "No", "Me", "He"))
+#' levels(answer)
 #'
 #' # recode non-numeric factors
 #' data(iris)
