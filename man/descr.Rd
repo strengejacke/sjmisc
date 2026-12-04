@@ -40,7 +40,9 @@ the data should be returned. May be one or more of \code{"type", "label", "n",
 "NA.prc", "mean", "sd", "se", "md", "trimmed", "range", "iqr", "skew"}. There are
 two shortcuts: \code{show = "all"} (default) shows all information,
 \code{show = "short"} just shows n, missing percentage, mean and standard
-deviation.}
+deviation. Use a negative selection such as
+\code{show = -c("type", "label")} to exclude columns. Variable names are
+always shown.}
 
 \item{out}{Character vector, indicating whether the results should be printed
 to console (\code{out = "txt"}) or as HTML-table in the viewer-pane
@@ -77,6 +79,7 @@ efc \%>\% select(e42dep, e15relat, c172code) \%>\% descr()
 
 # show just a few elements
 efc \%>\% select(e42dep, e15relat, c172code) \%>\% descr(show = "short")
+descr(efc, e17age, c160age, show = -c("type", "label"))
 
 # with grouped data frames
 efc \%>\%
