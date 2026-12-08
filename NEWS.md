@@ -9,6 +9,9 @@
 
 * `flat_table()` keeps fractional weights when calculating percentages (#151).
 
+* `merge_imputations()` no longer fails when `imp` contains a single imputation
+  (`m = 1`) (#148).
+
 * Fix CRAN notes.
 * Weighted `frq()` tables count missing values that have known weights (#128).
 
