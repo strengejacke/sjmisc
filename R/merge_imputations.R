@@ -143,15 +143,15 @@ merge_imputations <- function(dat, imp, ori = NULL, summary = c("none", "dens", 
       # integer values, this mean is rounded.
 
       if (is_float(x)) {
-        x[miss_inc] <- rowMeans(miss_inc_dat_num[miss_inc, ])
+        x[miss_inc] <- rowMeans(miss_inc_dat_num[miss_inc, , drop = FALSE])
       } else if (is.numeric(x)) {
-        x[miss_inc] <- round(rowMeans(miss_inc_dat_num[miss_inc, ]))
+        x[miss_inc] <- round(rowMeans(miss_inc_dat_num[miss_inc, , drop = FALSE]))
       } else if (is_num_fac(x)) {
-        new.vals <- round(rowMeans(miss_inc_dat_num[miss_inc, ]))
+        new.vals <- round(rowMeans(miss_inc_dat_num[miss_inc, , drop = FALSE]))
         x <- factor(x, levels = unique(c(levels(x), as.character(new.vals))))
         x[miss_inc] <- new.vals
       } else {
-        tmp <- miss_inc_dat[miss_inc, ]
+        tmp <- miss_inc_dat[miss_inc, , drop = FALSE]
         x[miss_inc] <- apply(tmp, MARGIN = 1, FUN = mode_value)
       }
 
@@ -160,8 +160,8 @@ merge_imputations <- function(dat, imp, ori = NULL, summary = c("none", "dens", 
       # for each merged value to a separate list. the mean and sd refer to
       # all imputed values for a case
 
-      analyse.mw <- apply(miss_inc_dat_num[miss_inc, ], 1, mean)
-      analyse.sd <- apply(miss_inc_dat_num[miss_inc, ], 1, stats::sd)
+      analyse.mw <- apply(miss_inc_dat_num[miss_inc, , drop = FALSE], 1, mean)
+      analyse.sd <- apply(miss_inc_dat_num[miss_inc, , drop = FALSE], 1, stats::sd)
 
       merge_result <- list(
         merged = x[miss_inc],
