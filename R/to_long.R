@@ -203,7 +203,7 @@ to_long_helper <- function(data, keys, values, ..., labels, recode.key) {
     remove_cols <- all_data_cols[!all_data_cols %in% data_cols[[i]]]
 
     # remove those columns that should not be gathered
-    tmp <- data[, -match(remove_cols, colnames(data))]
+    tmp <- data[, !colnames(data) %in% remove_cols, drop = FALSE]
     # gather data frame
     tmp <- suppressWarnings(.gather(tmp, keys[i], values[i], data_cols[[i]]))
 

@@ -1,5 +1,8 @@
 # sjmisc 2.8.11
 
+* `to_long()` and `descr()` work when the data contains a column named
+  `id`. `to_long()` also works with a single group of columns to gather.
+
 * `frq()` accepts negated selections such as `-starts_with("s")`, as in
   `dplyr::select()` (#132).
 

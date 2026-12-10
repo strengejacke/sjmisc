@@ -97,9 +97,12 @@
 #' @keywords internal
 .gather <- function(x, key = "key", value = "value", columns = colnames(x)) {
   if (is.numeric(columns)) columns <- colnames(x)[columns]
+  # use an id variable name that cannot clash with existing columns
+  idvar <- ".gather_id"
+  while (idvar %in% colnames(x)) idvar <- paste0(idvar, "_")
   dat <- stats::reshape(
     as.data.frame(x),
-    idvar = "id",
+    idvar = idvar,
     ids = row.names(x),
     times = columns,
     timevar = key,
@@ -111,5 +114,5 @@
   if (is.factor(dat[[value]]))
     dat[[value]] <- as.character(dat[[value]])
 
-  dat[, 1:(ncol(dat) - 1), drop = FALSE]
+  dat[, setdiff(colnames(dat), idvar), drop = FALSE]
 }
