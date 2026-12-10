@@ -46,3 +46,10 @@ test_that("grouped weighted descriptions use available statistics", {
   omitted <- descr(grouped, weights = wt, show = "md")
   expect_identical(lapply(omitted, names), list("var", "var"))
 })
+
+test_that("descr, data with id column", {
+  d <- data.frame(id = 1:4, a = c(1, 2, 3, NA))
+  out <- descr(d)
+  expect_equal(out$var, c("id", "a"))
+  expect_equal(out$mean, c(2.5, 2))
+})

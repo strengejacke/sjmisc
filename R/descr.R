@@ -194,7 +194,7 @@ descr_helper <- function(dd, max.length) {
     x <- suppressWarnings(
       dd %>%
         dplyr::select_if(is.numeric) %>%
-        .gather(key = "var", value = "val") %>%
+        .stack_numeric(key = "var", value = "val") %>%
         dplyr::group_by(.data$var) %>%
         dplyr::summarise_all(
           dplyr::funs(
@@ -220,7 +220,7 @@ descr_helper <- function(dd, max.length) {
     dd$.weights <- weights
 
     tmp <- dplyr::select_if(dd, is.numeric)
-    tmp <- .gather(tmp, key = "var", value = "val", setdiff(colnames(tmp), ".weights"))
+    tmp <- .stack_numeric(tmp, key = "var", value = "val", setdiff(colnames(tmp), ".weights"))
 
     x <- suppressWarnings(
       tmp %>%
