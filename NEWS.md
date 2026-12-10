@@ -1,5 +1,12 @@
 # sjmisc 2.8.11
 
+* `descr()` returns a row of missing values per variable for data frames
+  without rows, instead of failing.
+
+* The documentation of `right.interval` in `group_var()` described the
+  opposite of what the code does. `FALSE` (default) groups from the lower bound,
+  `TRUE` includes the upper bound.
+
 * `frq()` accepts negated selections such as `-starts_with("s")`, as in
   `dplyr::select()` (#132).
 

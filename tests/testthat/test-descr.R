@@ -46,3 +46,18 @@ test_that("grouped weighted descriptions use available statistics", {
   omitted <- descr(grouped, weights = wt, show = "md")
   expect_identical(lapply(omitted, names), list("var", "var"))
 })
+
+test_that("descr works for data without rows", {
+  dat <- data.frame(a = c(1, 2, NA), b = c(3, 4, 5), wt = c(1, 2, 3))
+  full <- descr(dat[, c("a", "b")])
+  empty <- descr(dat[0, c("a", "b")])
+  expect_identical(names(empty), names(full))
+  expect_identical(empty$var, c("a", "b"))
+  expect_identical(empty$n, c(0L, 0L))
+  expect_true(all(is.na(empty$mean)))
+
+  full_w <- descr(dat, a, b, weights = wt)
+  empty_w <- descr(dat[0, ], a, b, weights = wt)
+  expect_identical(names(empty_w), names(full_w))
+  expect_identical(empty_w$n, c(0L, 0L))
+})

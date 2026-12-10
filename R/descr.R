@@ -190,6 +190,19 @@ descr_helper <- function(dd, max.length) {
 
   dd <- to_value(dd, keep.labels = FALSE)
 
+  # data without rows: no statistics can be computed, so return
+  # missing values and a count of zero for each variable
+  if (nrow(dd) == 0) {
+    x <- data.frame(var = var.name, n = rep(0L, length(var.name)), stringsAsFactors = FALSE)
+    stats <- c("NA.prc", "mean", "sd", "se", "md", "trimmed", "range", "iqr", "skew")
+    if (!is.null(weights)) stats <- setdiff(stats, c("md", "trimmed"))
+    for (s in stats) x[[s]] <- NA
+    x <- add_variables(x, type, label, .after = 1)
+    x$label <- shorten_string(x$label, max.length)
+    if (!is.null(weights)) attr(x, "weights") <- "TRUE"
+    return(x)
+  }
+
   if (is.null(weights)) {
     x <- suppressWarnings(
       dd %>%
