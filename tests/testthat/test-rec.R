@@ -139,3 +139,48 @@ test_that("rec uses an inline label when its value also occurs unchanged", {
     structure(c(0, 1, 0), labels = c(No = 0, Yes = 1))
   )
 })
+
+test_that("rec ranges with min or max are empty when no value falls into them", {
+  x <- c(NA_real_, NA_real_)
+  expect_warning(
+    result <- rec(x, rec = "1259:max=0; else=copy"),
+    "no non-missing values"
+  )
+  expect_equal(result, x)
+
+  expect_warning(
+    result <- rec(x, rec = "min:3=1; NA=9; else=copy"),
+    "no non-missing values"
+  )
+  expect_equal(result, c(9, 9))
+
+  expect_equal(rec(600, rec = "0:1258.99=1; 1259:max=0; else=NA"), 1)
+  expect_equal(rec(c(5, 6), rec = "min:3=1; else=0"), c(0, 0))
+
+  # explicit ranges with reversed bounds remain an error
+  expect_error(rec(1:3, rec = "3:1=0"), "Syntax error")
+
+  d <- data.frame(g = c(1, 1, 2, 2), x = c(1300, 500, NA, NA))
+  result <- suppressWarnings(
+    dplyr::mutate(
+      dplyr::group_by(d, g),
+      y = rec(x, rec = "0:1258.99=1; 1259:max=0; else=NA")
+    )
+  )
+  expect_equal(result$y, c(0, 1, NA, NA))
+
+  # rowwise data frames recode each value on its own (#131)
+  d <- dplyr::rowwise(data.frame(x = c(2400, 1538.46, NA, 600)))
+  result <- suppressWarnings(
+    dplyr::mutate(
+      d,
+      y = rec(x, rec = "0:1258.99=1 [below]; 1259:max=0 [above]; else=NA")
+    )
+  )
+  expect_equal(as.vector(result$y), c(0, 0, NA, 1))
+})
+
+test_that("rec ranges up to max include the maximum value", {
+  expect_equal(rec(c(0.1, 0.1 + 0.2), rec = "0.2:max=1; else=0"), c(0, 1))
+  expect_equal(rec(c(0.1, 0.1 + 0.2), rec = "min:0.2=1; else=0"), c(1, 0))
+})

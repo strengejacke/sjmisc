@@ -3,6 +3,13 @@
 * `frq()` accepts negated selections such as `-starts_with("s")`, as in
   `dplyr::select()` (#132).
 
+* `rec()` no longer fails for ranges with `min` or `max` that contain no value
+  of `x`, such as `"1259:max"` when all values are below 1259 or missing. This
+  error occurred in grouped or rowwise data frames (#131).
+
+* `rec()` ranges that start at `min` or end at `max` include the minimum or
+  maximum of decimal numbers such as `0.1 + 0.2`.
+
 * `row_means()` and `row_sums()` can round proportional thresholds up or down
   with `n.round` (#144).
 
