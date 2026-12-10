@@ -506,6 +506,9 @@ rec_helper <- function(x, recodes, as.num, var.label, val.labels, column_name = 
   new_var <- rep(-Inf, length(x))
   copy_positions <- integer(0)
 
+  # x without spaces, computed once and only if required
+  x_chr <- NULL
+
   # now iterate all recode pairs
   # and do each recoding step
   for (i in seq_len(length(rec_pairs))) {
@@ -623,7 +626,8 @@ rec_helper <- function(x, recodes, as.num, var.label, val.labels, column_name = 
 
       } else {
         # else we have numeric values, which should be replaced
-        new_var[which(gsub(" ", "", x) == old_val[k])] <- new_val
+        if (is.null(x_chr)) x_chr <- gsub(" ", "", x, fixed = TRUE)
+        new_var[which(x_chr == old_val[k])] <- new_val
       }
     }
   }

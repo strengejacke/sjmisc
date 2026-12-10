@@ -1,5 +1,9 @@
 # sjmisc 2.8.11
 
+* `row_means()` and `row_sums()` are about 10 times faster on large data frames.
+
+* `rec()` is up to 6 times faster for long vectors with several recode pairs.
+
 * `frq()` accepts negated selections such as `-starts_with("s")`, as in
   `dplyr::select()` (#132).
 
