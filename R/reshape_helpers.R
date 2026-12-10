@@ -116,3 +116,15 @@
 
   dat[, setdiff(colnames(dat), idvar), drop = FALSE]
 }
+
+
+# Faster version of .gather() for numeric columns. Does not keep
+# attributes or row names, which stats::reshape() makes expensive.
+.stack_numeric <- function(x, key = "key", value = "value", columns = colnames(x)) {
+  n <- nrow(x)
+  others <- setdiff(colnames(x), columns)
+  out <- lapply(x[others], rep, times = length(columns))
+  out[[key]] <- rep(columns, each = n)
+  out[[value]] <- unlist(x[columns], use.names = FALSE)
+  structure(out, class = "data.frame", row.names = c(NA_integer_, -length(out[[value]])))
+}

@@ -1,5 +1,7 @@
 # sjmisc 2.8.11
 
+* `descr()` is about 4 times faster for data frames with many rows and columns.
+
 * `to_long()` and `descr()` work when the data contains a column named
   `id`. `to_long()` also works with a single group of columns to gather.
 
