@@ -1,5 +1,8 @@
 # sjmisc 2.8.11
 
+* `frq()` accepts negated selections such as `-starts_with("s")`, as in
+  `dplyr::select()` (#132).
+
 * `row_means()` and `row_sums()` can round proportional thresholds up or down
   with `n.round` (#144).
 

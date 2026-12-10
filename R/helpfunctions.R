@@ -61,10 +61,36 @@ check_qs <- function(is_expr) {
     TRUE
   } else if (as.character(is_expr)[1] == ":") {
     TRUE
+  } else if (is_negated_selection(is_expr)) {
+    TRUE
   } else if (as.character(is_expr)[1] %in% paste0(c(rep("",length(tidyselect::vars_select_helpers)),rep("dplyr::",length(tidyselect::vars_select_helpers)),rep("tidyselect::",length(tidyselect::vars_select_helpers))),names(tidyselect::vars_select_helpers))) {
     TRUE
   } else {
     FALSE
+  }
+}
+
+# unary minus in front of a selection helper, a range, or c() of selections
+# removes columns, as in dplyr::select(). `-x` with a plain column name stays
+# a transformation.
+is_negated_selection <- function(is_expr) {
+  if (!identical(as.character(is_expr)[1], "-") || length(is_expr) != 2L) {
+    return(FALSE)
+  }
+  operand <- is_expr[[2L]]
+  if (!is.call(operand)) {
+    return(FALSE)
+  }
+  fun <- as.character(operand)[1]
+  if (fun == "(") {
+    is_negated_selection(call("-", operand[[2L]]))
+  } else if (fun == "c") {
+    args <- as.list(operand)[-1L]
+    length(args) > 0L && all(vapply(args, function(a) {
+      is.character(a) || is.symbol(a) || check_qs(a)
+    }, logical(1)))
+  } else {
+    check_qs(operand)
   }
 }
 
