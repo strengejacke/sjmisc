@@ -1,5 +1,7 @@
 # sjmisc 2.8.11
 
+* `group_var()` and `group_labels()` group negative values, which were set to `NA` before.
+
 * `frq()` accepts negated selections such as `-starts_with("s")`, as in
   `dplyr::select()` (#132).
 

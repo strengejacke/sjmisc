@@ -315,6 +315,10 @@ group_helper <- function(x, groupsize, right.interval, groupcount) {
     minval <- min(x, na.rm = TRUE)
     multip <- 1
   }
+  # values below zero would fall outside of the breaks and become NA
+  if (is.numeric(groupsize) && any(x < minval, na.rm = TRUE)) {
+    minval <- floor(min(x, na.rm = TRUE) / groupsize) * groupsize
+  }
   # Einteilung der Variablen in Gruppen. Dabei werden unbenutzte
   # Faktoren gleich entfernt
   x <-
