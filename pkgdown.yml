@@ -1,9 +1,8 @@
-pandoc: 2.7.3
-pkgdown: 2.0.3.9000
-pkgdown_sha: feb91bf46c3ea78f8a03aead9f9a4934e3965ba4
+pandoc: 3.8.3
+pkgdown: 2.2.1
+pkgdown_sha: ~
 articles:
   design_philosophy: design_philosophy.html
   exploringdatasets: exploringdatasets.html
   recodingvariables: recodingvariables.html
-last_built: 2022-05-01T16:28Z
-
+last_built: 2026-12-10T15:50Z
