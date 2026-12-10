@@ -51,8 +51,9 @@ histograms). Use \code{n} to determine the amount of groups.}
 
 \item{as.num}{Logical, if \code{TRUE}, return value will be numeric, not a factor.}
 
-\item{right.interval}{Logical; if \code{TRUE}, grouping starts with the lower
-bound of \code{size}. See 'Details'.}
+\item{right.interval}{Logical; if \code{FALSE} (default), grouping starts
+with the lower bound of \code{size}. If \code{TRUE}, groups include their
+upper bound. See 'Details'.}
 
 \item{n}{Sets the maximum number of groups that are defined when auto-grouping is on
 (\code{size = "auto"}). Default is 30. If \code{size} is not set to \code{"auto"},
@@ -95,12 +96,12 @@ If \code{size} is set to a specific value, the variable is recoded
   \code{x}, always the same amount of groups are created, so the range
   within each group differs (depending on \code{x}'s range).
   \cr \cr
-  \code{right.interval} determins which boundary values to include when
-  grouping is done. If \code{TRUE}, grouping starts with the \strong{lower
-  bound} of \code{size}. For example, having a variable ranging from
-  50 to 80, groups cover the ranges from  50-54, 55-59, 60-64 etc.
-  If \code{FALSE} (default), grouping starts with the \code{upper bound}
-  of \code{size}. In this case, groups cover the ranges from
+  \code{right.interval} determines which boundary values to include when
+  grouping is done. If \code{FALSE} (default), grouping starts with the
+  \strong{lower bound} of \code{size}. For example, having a variable
+  ranging from 50 to 80, groups cover the ranges from 50-54, 55-59, 60-64
+  etc. If \code{TRUE}, groups include their \strong{upper bound}. In this
+  case, groups cover the ranges from
   46-50, 51-55, 56-60, 61-65 etc. \strong{Note:} This will cover
   a range from 46-50 as first group, even if values from 46 to 49
   are not present. See 'Examples'.
@@ -152,7 +153,7 @@ efc \%>\%
 dummy <- round(runif(200, 50, 80))
 # labels with grouping starting at lower bound
 group_labels(dummy)
-# labels with grouping startint at upper bound
+# labels with grouping starting at upper bound
 group_labels(dummy, right.interval = TRUE)
 
 # works also with gouped data frames
