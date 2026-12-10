@@ -301,3 +301,17 @@ test_that("frq, string", {
 })
 
 
+
+test_that("frq supports negated select helpers", {
+  data(efc, package = "sjmisc")
+  d <- efc[, c("e15relat", "e16sex", "c12hour", "barthtot")]
+  frq_names <- function(...) {
+    vapply(frq(d, ...), function(i) attr(i, "label"), character(1))
+  }
+  expected <- frq_names(c12hour, barthtot)
+
+  expect_equal(frq_names(-starts_with("e")), expected)
+  expect_equal(frq_names(-c(starts_with("e"))), expected)
+  expect_equal(frq_names(-(e15relat:e16sex)), expected)
+  expect_equal(frq_names(-c(e15relat, e16sex)), expected)
+})

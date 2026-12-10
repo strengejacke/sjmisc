@@ -1,5 +1,8 @@
 # sjmisc 2.8.11
 
+* `frq()` accepts negated selections such as `-starts_with("s")`, as in
+  `dplyr::select()` (#132).
+
 * `rec()` no longer fails for ranges with `min` or `max` that contain no value
   of `x`, such as `"1259:max"` when all values are below 1259 or missing. This
   error occurred in grouped or rowwise data frames (#131).
