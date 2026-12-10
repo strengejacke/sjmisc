@@ -462,11 +462,26 @@ rec_helper <- function(x, recodes, as.num, var.label, val.labels, column_name = 
     stop(sprintf("?Syntax error in argument \"%s\"", paste(correct_syntax, collapse = "=")), call. = FALSE)
   }
 
+  # Source values that use min or max depend on the data. A range such as
+  # "5:max" is empty when all values are below 5 or missing.
+  uses_min_max <- lapply(rec_pairs, function(pair) {
+    old <- gsub(" ", "", pair[1L], useBytes = TRUE, fixed = TRUE)
+    old <- unlist(strsplit(old, ",", fixed = TRUE))
+    grepl("\\b(lo|min|hi|max)\\b", old, perl = TRUE)
+  })
+
+  # Keep all digits, so that ranges up to max include the maximum value.
+  bound_string <- function(v) {
+    if (is.numeric(v)) sprintf("%.17g", v) else as.character(v)
+  }
+  min_string <- bound_string(min_val)
+  max_string <- bound_string(max_val)
+
   rec_pairs <- lapply(rec_pairs, function(pair) {
     # Match source values without spaces and expand range placeholders.
     old <- gsub(" ", "", pair[1L], useBytes = TRUE, fixed = TRUE)
-    old <- gsub("\\b(lo|min)\\b", as.character(min_val), old, useBytes = TRUE, perl = TRUE)
-    old <- gsub("\\b(hi|max)\\b", as.character(max_val), old, useBytes = TRUE, perl = TRUE)
+    old <- gsub("\\b(lo|min)\\b", min_string, old, useBytes = TRUE, perl = TRUE)
+    old <- gsub("\\b(hi|max)\\b", max_string, old, useBytes = TRUE, perl = TRUE)
     c(old, trim(pair[2L]))
   })
   rec_string <- vapply(rec_pairs, paste, character(1), collapse = "=")
@@ -545,6 +560,8 @@ rec_helper <- function(x, recodes, as.num, var.label, val.labels, column_name = 
         }
         # to lower than from?
         if (from > to) {
+          # no value of x falls into a range that uses min or max
+          if (isTRUE(uses_min_max[[i]][j])) next
           stop(sprintf("?Syntax error in recode range from %g to %g.", from, to), call. = FALSE)
         }
         # for floating point range, we keep the range
