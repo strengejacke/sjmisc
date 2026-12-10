@@ -105,7 +105,7 @@ row_sums.default <- function(x, ..., n, var = "rowsums", append = TRUE,
       return(orix)
     }
 
-    rs <- apply(.dat, 1, function(x) ifelse(sum(!is.na(x)) >= n, sum(x, na.rm = TRUE), NA))
+    rs <- row_summary(.dat, n, rowSums)
   } else {
     stop("`x` must be a data frame.", call. = FALSE)
   }
@@ -178,7 +178,7 @@ row_means.default <- function(x, ..., n, var = "rowmeans", append = TRUE,
       return(orix)
     }
 
-    rm <- apply(.dat, 1, function(x) ifelse(sum(!is.na(x)) >= n, mean(x, na.rm = TRUE), NA))
+    rm <- row_summary(.dat, n, rowMeans)
 
   } else {
     stop("`x` must be a data frame.", call. = FALSE)
@@ -200,6 +200,14 @@ row_means.default <- function(x, ..., n, var = "rowmeans", append = TRUE,
 row_means.mids <- function(x, ..., var = "rowmeans", append = TRUE) {
   rfun <- rowMeans
   row_mids(x = x, ..., var = var, append = append, rfun = rfun)
+}
+
+
+row_summary <- function(dat, n, fun) {
+  dat <- as.matrix(dat)
+  out <- fun(dat, na.rm = TRUE)
+  out[rowSums(!is.na(dat)) < n] <- NA
+  out
 }
 
 
