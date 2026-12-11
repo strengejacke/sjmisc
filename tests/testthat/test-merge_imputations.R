@@ -17,3 +17,26 @@ if (require("testthat") && require("sjmisc") && require("mice") && require("nnet
     expect_identical(ncol(out), 4L)
   })
 }
+
+test_that("merge_imputations uses variable names from active mice blocks", {
+  skip_if_not_installed("mice")
+  dat <- data.frame(
+    id = 1:7,
+    first = c(NA, 2.5, 5, 1, 7, 8, 7),
+    second = c(9.5, NA, 5, 4, 7, 10, 7),
+    third = c(10, 2, 4, NA, 8, 9, 4)
+  )
+  imp <- mice::mice(
+    dat,
+    blocks = list(combined = c("second", "first"), hold = "third"),
+    method = c(combined = "mean", hold = ""),
+    m = 2, maxit = 1, printFlag = FALSE, seed = 1
+  )
+  expected <- mice::complete(imp)[c("first", "second")]
+  expect_false(anyNA(expected))
+  expect_equal(merge_imputations(dat, imp), expected)
+  expect_equal(
+    merge_imputations(dat, imp, ori = dat),
+    cbind(dat, first_imp = expected$first, second_imp = expected$second)
+  )
+})

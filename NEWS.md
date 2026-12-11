@@ -22,6 +22,10 @@
 * `merge_imputations()` no longer fails when `imp` contains a single imputation
   (`m = 1`) (#148).
 
+* `merge_imputations()` selects imputed variables by name when a `mice`
+  imputation block contains several variables or appears in a different order
+  from the original data (#143).
+
 * Fix CRAN notes.
 * Weighted `frq()` tables count missing values that have known weights (#128).
 
