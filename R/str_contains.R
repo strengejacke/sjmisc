@@ -1,6 +1,6 @@
 #' @title Check if string contains pattern
 #' @name str_contains
-#' @description This functions checks whether a string or character vector
+#' @description This function checks whether a string or character vector
 #'                \code{x} contains the string \code{pattern}. By default,
 #'                this function is case sensitive.
 #'
@@ -21,21 +21,14 @@
 #'          of \code{pattern}. If \code{switch = TRUE}, \code{x} needs to be of
 #'          length 1.
 #'
-#' @return \code{TRUE} if \code{x} contains \code{pattern}.
+#' @return A logical vector with one result per element of \code{pattern}.
+#'   When \code{logic} is supplied, the matches are combined into one logical
+#'   value.
 #'
-#' @details This function iterates all elements in \code{pattern} and
-#'            looks for each of these elements if it is found in
-#'            \emph{any} element of \code{x}, i.e. which elements
-#'            of \code{pattern} are found in the vector \code{x}.
-#'            \cr \cr
-#'            Technically, it iterates \code{pattern} and calls
-#'            \code{grep(x, pattern[i], fixed = TRUE)} for each element
-#'            of \code{pattern}. If \code{switch = TRUE}, it iterates
-#'            \code{pattern} and calls \code{grep(pattern[i], x, fixed = TRUE)}
-#'            for each element of \code{pattern}. Hence, in the latter case
-#'            (if \code{switch = TRUE}), \code{x} must be of length 1.
-#'
-#'
+#' @details By default, each element of \code{pattern} is sought in any
+#'   element of \code{x}. To search a data frame column row by row, pass the
+#'   search string as \code{x}, pass the column as \code{pattern}, and set
+#'   \code{switch = TRUE}.
 #'
 #' @examples
 #' str_contains("hello", "hel")
@@ -47,12 +40,11 @@
 #' # which patterns are in "abc"?
 #' str_contains("abc", c("a", "b", "e"))
 #'
-#' # is pattern in any element of 'x'?
-#' str_contains(c("def", "abc", "xyz"), "abc")
-#' # is "abcde" in any element of 'x'?
-#' str_contains(c("def", "abc", "xyz"), "abcde") # no...
-#' # is "abc" in any of pattern?
-#' str_contains("abc", c("defg", "abcde", "xyz12"), switch = TRUE)
+#' dat <- data.frame(text = c("def", "abcde", "xyz12"))
+#' # One result for the whole column
+#' str_contains(dat$text, "abc")
+#' # One result per row
+#' str_contains("abc", dat$text, switch = TRUE)
 #'
 #' str_contains(c("def", "abcde", "xyz"), c("abc", "123"))
 #'
