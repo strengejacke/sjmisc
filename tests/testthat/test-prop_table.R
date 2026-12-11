@@ -46,3 +46,68 @@ test_that("weighted percentages retain the levels of a single factor", {
   expected[] <- c(100, 100, NaN)
   expect_equal(flat_table(d, group, weights = w, margin = "col"), expected)
 })
+
+test_that("flat_table adds totals while retaining the labels of a multiway table", {
+  d <- data.frame(
+    region = c("North", "North", "South", "South", "South"),
+    survey = c(1, 2, 1, 1, 2),
+    decision = c("Yes", "No", "No", "Yes", "No")
+  )
+  d$survey <- sjlabelled::set_labels(d$survey, labels = c(First = 1, Second = 2))
+  original <- flat_table(d, region, survey, decision)
+  result <- flat_table(d, region, survey, decision, show.totals = TRUE)
+
+  counts <- as.table(result)
+  expect_s3_class(result, "ftable")
+  expected <- stats::addmargins(as.table(original))
+  class(expected) <- "table"
+  expect_equal(counts, expected)
+  expect_equal(counts["North", "First", "Sum"], 1)
+  expect_equal(counts["South", "Sum", "Sum"], 3)
+  expect_equal(counts["Sum", "Sum", "Sum"], 5)
+  expect_equal(
+    flat_table(d, region, survey, decision, show.totals = FALSE),
+    original
+  )
+})
+
+test_that("flat_table totals support a single variable and distinct total labels", {
+  d <- data.frame(response = factor(c("Sum", "Sum", "Other")), w = c(2, 1, 5))
+  result <- flat_table(d, response, weights = w, show.totals = TRUE)
+  counts <- as.table(result)
+  expect_identical(as.integer(dim(counts)), 3L)
+  expect_equal(as.numeric(counts), c(5, 3, 8))
+  expect_identical(dimnames(counts), list(response = c("Other", "Sum", "Sum.1")))
+
+  empty <- data.frame(response = factor(c(NA, NA)))
+  result <- flat_table(empty, response, show.totals = TRUE)
+  counts <- as.table(result)
+  expect_identical(as.integer(dim(counts)), 1L)
+  expect_equal(as.numeric(counts), 0)
+  expect_identical(dimnames(counts), list(response = "Sum"))
+})
+
+test_that("flat_table prints separate weighted totals for each group", {
+  d <- data.frame(
+    group = c("b", "a", "b", "a", NA),
+    treatment = factor(c("A", "A", "B", "B", "A")),
+    response = factor(c("No", "Yes", "Yes", "No", "No")),
+    w = c(2, 1, 3, 4, 10)
+  )
+  grouped <- dplyr::group_by(d, group)
+  output <- capture.output(
+    flat_table(grouped, treatment, response, weights = w, show.totals = TRUE)
+  )
+  for (group in c("a", "b")) {
+    rows <- !is.na(d$group) & d$group == group
+    expected <- drop_call(flat_table(d[rows, ], treatment, response, weights = w,
+                                     show.totals = TRUE))
+    expect_true(all(capture.output(print(expected)) %in% output))
+  }
+
+  expect_error(
+    flat_table(d, treatment, response, margin = "row", show.totals = TRUE),
+    'margin = "counts"',
+    fixed = TRUE
+  )
+})
