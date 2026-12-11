@@ -10,6 +10,9 @@
 * `rec()` ranges that start at `min` or end at `max` include the minimum or
   maximum of decimal numbers such as `0.1 + 0.2`.
 
+* `rec()` applies positional value labels when the input also has tagged
+  missing-value labels (#153).
+
 * `row_means()` and `row_sums()` can round proportional thresholds up or down
   with `n.round` (#144).
 

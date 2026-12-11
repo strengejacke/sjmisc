@@ -184,3 +184,29 @@ test_that("rec ranges up to max include the maximum value", {
   expect_equal(rec(c(0.1, 0.1 + 0.2), rec = "0.2:max=1; else=0"), c(0, 1))
   expect_equal(rec(c(0.1, 0.1 + 0.2), rec = "min:0.2=1; else=0"), c(1, 0))
 })
+
+test_that("rec keeps positional value labels alongside tagged missing labels", {
+  skip_if_not_installed("haven")
+
+  x <- haven::labelled(
+    c(1, 2, 3, 95),
+    c(Declined = haven::tagged_na("r"))
+  )
+  labels <- c("No", "Yes")
+  result <- rec(x, rec = "1=1; 2,3,95=0; else =NA", as.num = FALSE,
+                val.labels = labels)
+  expect_identical(levels(result), c("0", "1"))
+  expect_identical(sjlabelled::get_labels(result), labels)
+  frequencies <- frq(result, show.na = FALSE)[[1]]
+  expect_identical(frequencies$label, labels)
+  expect_equal(frequencies$frq, c(3, 1))
+
+  x <- haven::labelled(
+    c(1, 2, 3, 95, NA, haven::tagged_na("r")),
+    c(Declined = haven::tagged_na("r"))
+  )
+  result <- rec(x, rec = "1=1; 2,3,95=0; else=copy", val.labels = labels)
+  expect_identical(sjlabelled::get_labels(result), labels)
+  expect_identical(sjlabelled::get_na(result, as.tag = TRUE), c(Declined = "NA(r)"))
+  expect_identical(haven::na_tag(result), haven::na_tag(x))
+})
