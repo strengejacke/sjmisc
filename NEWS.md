@@ -19,6 +19,9 @@
 
 * `flat_table()` keeps fractional weights when calculating percentages (#151).
 
+* `flat_table(show.totals = TRUE)` adds marginal totals to labelled count
+  tables, including tables for individual groups (#59).
+
 * `merge_imputations()` no longer fails when `imp` contains a single imputation
   (`m = 1`) (#148).
 

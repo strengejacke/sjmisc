@@ -10,7 +10,8 @@ flat_table(
   margin = c("counts", "cell", "row", "col"),
   digits = 2,
   show.values = FALSE,
-  weights = NULL
+  weights = NULL,
+  show.totals = FALSE
 )
 }
 \arguments{
@@ -30,9 +31,12 @@ number of decimal places.}
 \item{show.values}{Logical, if \code{TRUE}, value labels are prefixed by the
 associated value.}
 
-\item{weights}{Bare name, or name as string, of a variable in \code{x}
-that indicates the vector of weights, which will be applied to weight all
-observations. Default is \code{NULL}, so no weights are used.}
+\item{weights}{Bare name or name as a string of a column in \code{data}.
+The column supplies one weight per observation. The default is
+\code{NULL}.}
+
+\item{show.totals}{Logical, if \code{TRUE}, add marginal totals to count
+tables. For grouped data, totals are calculated within each group.}
 }
 \value{
 An object of class \code{\link[stats]{ftable}}.
@@ -50,6 +54,9 @@ data(efc)
 
 # flat table with counts
 flat_table(efc, e42dep, c172code, e16sex)
+
+# add marginal totals to a count table
+flat_table(efc, e42dep, e16sex, show.totals = TRUE)
 
 # flat table with proportions
 flat_table(efc, e42dep, c172code, e16sex, margin = "row")
