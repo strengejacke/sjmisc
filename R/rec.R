@@ -697,15 +697,15 @@ rec_helper <- function(x, recodes, as.num, var.label, val.labels, column_name = 
 
 
 
-  # add back NA labels
-  if (!is.null(current.na) && length(current.na) > 0) {
-    # add named missings
-    val_lab <- c(val_lab, current.na)
+  # Set tagged metadata separately so positional labels retain their type.
+  if (is.numeric(new_var) && length(current.na) > 0) {
+    attr(new_var, "labels") <- current.na
   }
 
-  # set back variable and value labels
   new_var <- suppressWarnings(sjlabelled::set_label(x = new_var, label = var_lab))
-  new_var <- suppressWarnings(sjlabelled::set_labels(x = new_var, labels = val_lab))
+  new_var <- suppressWarnings(
+    sjlabelled::set_labels(x = new_var, labels = val_lab, drop.na = FALSE)
+  )
 
   # return result as factor?
   if (!as.num) new_var <- to_factor(new_var)
