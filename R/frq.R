@@ -442,6 +442,9 @@ frq_helper <- function(x, sort.frq, weight.by, cn, auto.grp, title = NULL, show.
       non.labelled = TRUE
     )
 
+  # Missing observations share one frequency row.
+  labels <- labels[!is.na(names(labels))]
+
 
   # if we don't have variable label, use column name
   if (sjmisc::is_empty(varlab) && !sjmisc::is_empty(cn))
@@ -460,7 +463,12 @@ frq_helper <- function(x, sort.frq, weight.by, cn, auto.grp, title = NULL, show.
 
     colnames(dat) <- c("val", "label")
 
-    if (!keep_strings) {
+    if (is.factor(x) && is.character(attr(x, "labels", exact = TRUE)) &&
+        anyNA(suppressWarnings(as.numeric(levels(x))))) {
+      # Character value labels are keyed by the original factor levels.
+      dat$val <- match(dat$val, levels(x))
+      dat <- dat[order(dat$val, na.last = NA), ]
+    } else if (!keep_strings) {
       # character vectors need to be converted with to_value
       # to avoid NAs, but only if character is non-numeric
       if (is.character(dat$val) && anyNA(suppressWarnings(as.numeric(dat$val))))
