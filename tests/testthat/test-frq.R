@@ -315,3 +315,38 @@ test_that("frq supports negated select helpers", {
   expect_equal(frq_names(-(e15relat:e16sex)), expected)
   expect_equal(frq_names(-c(e15relat, e16sex)), expected)
 })
+
+test_that("frq matches character value labels to the factor levels", {
+  x <- factor(c("Male", "Female", "Male", "Male", "Female"),
+              levels = c("Male", "Female", "Unknown"))
+  attr(x, "labels") <- c(a = "Female", b = "Male", c = "Unknown")
+
+  result <- frq(x, show.na = FALSE)[[1]]
+  expect_equal(result$val, 1:3)
+  expect_equal(result$label, c("b", "a", "c"))
+  expect_equal(result$frq, c(3, 2, 0))
+  expect_equal(result$cum.prc, c(60, 100, 100))
+
+  df <- data.frame(x = x, weight = c(2, 3, 2, 1, 1))
+  result <- frq(df, x, weights = weight, show.na = FALSE)[[1]]
+  expect_equal(result$label, c("b", "a", "c"))
+  expect_equal(result$frq, c(5, 4, 0))
+})
+
+test_that("frq combines observations with missing value labels into one row", {
+  skip_if_not_installed("haven")
+  x <- haven::labelled(
+    c(1L, 2L, 1L, NA_integer_, NA_integer_, NA_integer_),
+    c(Agreement = 1, Disagreement = 2,
+      First = haven::tagged_na("c"), Refused = haven::tagged_na("a"))
+  )
+
+  result <- frq(x)[[1]]
+  expect_equal(result$val, c(1, 2, NA))
+  expect_equal(result$label, c("Agreement", "Disagreement", NA))
+  expect_equal(result$frq, c(2, 1, 3))
+  expect_equal(result$valid.prc, c(66.67, 33.33, NA))
+
+  result <- frq(x, show.na = FALSE)[[1]]
+  expect_equal(result$frq, c(2, 1))
+})

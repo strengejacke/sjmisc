@@ -1,5 +1,9 @@
 # sjmisc 2.8.11
 
+* `frq()` matches character value labels to their factor levels and keeps
+  missing observations in a single row when the data has missing value labels
+  (#132).
+
 * `frq()` accepts negated selections such as `-starts_with("s")`, as in
   `dplyr::select()` (#132).
 
