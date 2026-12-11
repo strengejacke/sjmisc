@@ -105,16 +105,18 @@ merge_imputations <- function(dat, imp, ori = NULL, summary = c("none", "dens", 
   imputed.dat <- data.frame()
   analyse <- list()
 
-  # make sure we have a valid range
-  merge.steps <- seq_len(ncol(dat))
-  if (length(merge.steps) > length(imp$method)) merge.steps <- 1:length(imp$method)
+  # Imputation methods are assigned to blocks, which can contain several variables.
+  active_methods <- names(imp$method)[nzchar(imp$method)]
+  imputed_vars <- if (is.null(imp$blocks)) {
+    active_methods
+  } else {
+    unlist(imp$blocks[active_methods], use.names = FALSE)
+  }
 
-  # iterate all variables of data frame that has missing values
 
-  for (i in merge.steps) {
-
-    # check if current variable was imputed or not
-    if (!sjmisc::is_empty(imp$method[i])) {
+  for (i in seq_along(dat)) {
+    variable <- names(dat)[i]
+    if (variable %in% imputed_vars) {
 
       # copy indices of missing values from original variable
       miss_inc <- which(is.na(dat[[i]]))
@@ -124,7 +126,7 @@ merge_imputations <- function(dat, imp, ori = NULL, summary = c("none", "dens", 
       # imputations of the current variables are in
 
       miss_inc_dat <- as.data.frame(lapply(seq_len(imp$m), function(x) {
-        mice::complete(imp, action = x)[[i]]
+        mice::complete(imp, action = x)[[variable]]
       }), stringsAsFactors = FALSE)
 
 
