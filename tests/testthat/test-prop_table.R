@@ -74,17 +74,17 @@ test_that("flat_table adds totals while retaining the labels of a multiway table
 test_that("flat_table totals support a single variable and distinct total labels", {
   d <- data.frame(response = factor(c("Sum", "Sum", "Other")), w = c(2, 1, 5))
   result <- flat_table(d, response, weights = w, show.totals = TRUE)
-  expect_equal(
-    as.table(result),
-    as.table(array(c(5, 3, 8), 3L, dimnames = list(response = c("Other", "Sum", "Sum.1"))))
-  )
+  counts <- as.table(result)
+  expect_identical(as.integer(dim(counts)), 3L)
+  expect_equal(as.numeric(counts), c(5, 3, 8))
+  expect_identical(dimnames(counts), list(response = c("Other", "Sum", "Sum.1")))
 
   empty <- data.frame(response = factor(c(NA, NA)))
   result <- flat_table(empty, response, show.totals = TRUE)
-  expect_equal(
-    as.table(result),
-    as.table(array(0, 1L, dimnames = list(response = "Sum")))
-  )
+  counts <- as.table(result)
+  expect_identical(as.integer(dim(counts)), 1L)
+  expect_equal(as.numeric(counts), 0)
+  expect_identical(dimnames(counts), list(response = "Sum"))
 })
 
 test_that("flat_table prints separate weighted totals for each group", {
