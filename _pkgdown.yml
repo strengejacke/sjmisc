@@ -25,6 +25,7 @@ reference:
 
 - title: "Data Frame Transformation Functions"
   contents:
+  - format_ragged
   - merge_imputations
   - rotate_df
 
