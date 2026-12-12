@@ -140,6 +140,30 @@ test_that("rec uses an inline label when its value also occurs unchanged", {
   )
 })
 
+test_that("rec recognizes inline brackets in Windows code page 950", {
+  skip_if(.Platform$OS.type != "windows", "Requires Windows code page 950")
+
+  old_locale <- Sys.getlocale("LC_CTYPE")
+  locale <- suppressWarnings(Sys.setlocale("LC_CTYPE", ".950"))
+  skip_if(!nzchar(locale), "Windows code page 950 is unavailable")
+
+  tryCatch(
+    {
+      labels <- c("\u4e45", "\u6703")
+      native <- iconv(labels, from = "UTF-8", to = "", mark = FALSE)
+      # The first label ends in the same byte as an opening bracket.
+      expect_identical(charToRaw(native[1L]), as.raw(c(0xa4, 0x5b)))
+
+      rules <- sprintf("0:5=0[%s]; 6:10=1[%s]", native[1L], native[2L])
+      result <- rec(c(0, 5, 6, 10, NA), rec = rules, as.num = FALSE)
+
+      expect_identical(as.character(result), c("0", "0", "1", "1", NA_character_))
+      expect_identical(enc2utf8(names(attr(result, "labels"))), labels)
+    },
+    finally = suppressWarnings(Sys.setlocale("LC_CTYPE", old_locale))
+  )
+})
+
 test_that("rec ranges with min or max are empty when no value falls into them", {
   x <- c(NA_real_, NA_real_)
   expect_warning(

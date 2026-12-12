@@ -437,12 +437,11 @@ rec_helper <- function(x, recodes, as.num, var.label, val.labels, column_name = 
   has_inline_labels <- !is.null(dir.label) && !sjmisc::is_empty(dir.label)
   if (has_inline_labels) val_lab <- dir.label
 
-  # remove possible direct labels from recode pattern
+  # Match characters so bytes inside multibyte labels cannot act as brackets.
   recodes <- gsub(
     pattern = "\\[([^\\[]*)\\]",
     replacement = "",
     x = recodes,
-    useBytes = TRUE,
     perl = TRUE
   )
 
