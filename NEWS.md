@@ -1,5 +1,8 @@
 # sjmisc 2.8.11
 
+* `rec()` reads inline value labels correctly in multibyte Windows locales
+  when a label character contains a bracket byte (#86).
+
 * `frq()` accepts negated selections such as `-starts_with("s")`, as in
   `dplyr::select()` (#132).
 
