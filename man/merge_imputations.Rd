@@ -9,7 +9,8 @@ merge_imputations(
   imp,
   ori = NULL,
   summary = c("none", "dens", "hist", "sd"),
-  filter = NULL
+  filter = NULL,
+  keep.all = FALSE
 )
 }
 \arguments{
@@ -49,10 +50,16 @@ to the original imputed values.
 
 \item{filter}{A character vector with variable names that should be plotted.
 All non-defined variables will not be shown in the plot.}
+
+\item{keep.all}{Logical. If \code{TRUE}, return all columns from \code{dat}
+in their original order, with the imputed values filled in.
+This requires \code{ori = NULL}.}
 }
 \value{
 A data frame with (merged) imputed variables; or \code{ori} with
         appended imputed variables, if \code{ori} was specified.
+        With \code{keep.all = TRUE}, returns the original data frame with
+        the imputed values filled in.
         If \code{summary} is included, returns a list with the data frame
         \code{data} with (merged) imputed variables and some other summary
         information, including the \code{plot} as ggplot-object.
@@ -90,6 +97,9 @@ if (require("mice")) {
 
   # return data frame with imputed variables
   merge_imputations(nhanes, imp)
+
+  # keep all original variables and fill in the imputed values
+  merge_imputations(nhanes, imp, keep.all = TRUE)
 
   # append imputed variables to original data frame
   merge_imputations(nhanes, imp, nhanes)

@@ -1,5 +1,8 @@
 # sjmisc 2.8.11
 
+* `merge_imputations(keep.all = TRUE)` returns all original columns with the
+  merged imputations filled in (#142).
+
 * `frq()` accepts negated selections such as `-starts_with("s")`, as in
   `dplyr::select()` (#132).
 

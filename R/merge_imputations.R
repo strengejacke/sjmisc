@@ -37,10 +37,15 @@
 #'          }
 #' @param filter A character vector with variable names that should be plotted.
 #'          All non-defined variables will not be shown in the plot.
+#' @param keep.all Logical. If \code{TRUE}, return all columns from \code{dat}
+#'          in their original order, with the imputed values filled in.
+#'          This requires \code{ori = NULL}.
 #'
 #'
 #' @return A data frame with (merged) imputed variables; or \code{ori} with
 #'         appended imputed variables, if \code{ori} was specified.
+#'         With \code{keep.all = TRUE}, returns the original data frame with
+#'         the imputed values filled in.
 #'         If \code{summary} is included, returns a list with the data frame
 #'         \code{data} with (merged) imputed variables and some other summary
 #'         information, including the \code{plot} as ggplot-object.
@@ -74,6 +79,9 @@
 #'   # return data frame with imputed variables
 #'   merge_imputations(nhanes, imp)
 #'
+#'   # keep all original variables and fill in the imputed values
+#'   merge_imputations(nhanes, imp, keep.all = TRUE)
+#'
 #'   # append imputed variables to original data frame
 #'   merge_imputations(nhanes, imp, nhanes)
 #'
@@ -81,7 +89,8 @@
 #'   merge_imputations(nhanes, imp, summary = "dens", filter = c("chl", "hyp"))
 #' }
 #' @export
-merge_imputations <- function(dat, imp, ori = NULL, summary = c("none", "dens", "hist", "sd"), filter = NULL) {
+merge_imputations <- function(dat, imp, ori = NULL, summary = c("none", "dens", "hist", "sd"),
+                              filter = NULL, keep.all = FALSE) {
 
   summary <- match.arg(summary)
 
@@ -99,6 +108,10 @@ merge_imputations <- function(dat, imp, ori = NULL, summary = c("none", "dens", 
 
   if (!is.null(ori) && !is.data.frame(ori))
     stop("`ori` must be data frame.", call. = FALSE)
+
+  if (isTRUE(keep.all) && !is.null(ori)) {
+    stop("`keep.all` requires `ori = NULL`.", call. = FALSE)
+  }
 
 
   # create return value
@@ -192,6 +205,11 @@ merge_imputations <- function(dat, imp, ori = NULL, summary = c("none", "dens", 
       else
         colnames(imputed.dat)[ncol(imputed.dat)] <- sprintf("%s_imp", colnames(dat)[i])
     }
+  }
+
+  if (isTRUE(keep.all)) {
+    dat[names(imputed.dat)] <- imputed.dat
+    imputed.dat <- dat
   }
 
   # user wants summary of quality-analysis of merged value
