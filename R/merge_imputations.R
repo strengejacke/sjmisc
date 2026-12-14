@@ -8,7 +8,10 @@
 #' @param dat The data frame that was imputed and used as argument in the
 #'        \code{\link[mice]{mice}}-function call.
 #' @param imp The \code{\link[mice:mids-class]{mice::mids()}}-object with the imputed data frames
-#'        from \code{dat}.
+#'        from \code{dat}. Alternatively, an \code{amelia}-object from
+#'        \code{Amelia::amelia()}, or a list of imputed data frames (for
+#'        example \code{res.MI} from \code{missMDA::MIPCA()}). For these two,
+#'        all variables with missing values in \code{dat} are merged.
 #' @param ori Optional, if \code{ori} is specified, the imputed variables are
 #'        appended to this data frame; else, a new data frame with the imputed
 #'        variables is returned.
@@ -85,14 +88,22 @@ merge_imputations <- function(dat, imp, ori = NULL, summary = c("none", "dens", 
 
   summary <- match.arg(summary)
 
-  # check if suggested package is available
-  if (!requireNamespace("mice", quietly = TRUE)) {
-    stop("Package `mice` needed for this function to work. Please install it.", call. = FALSE)
+  # check classes
+  is_mids <- inherits(imp, "mids")
+  is_amelia <- inherits(imp, "amelia")
+  is_list <- is.list(imp) && !is_mids && !is_amelia && length(imp) > 0 &&
+    all(vapply(imp, is.data.frame, logical(1)))
+  if (!is_mids && !is_amelia && !is_list) {
+    stop(
+      "`imp` must be a `mids`-object, as returned by the `mice()`-function, an `amelia`-object, or a list of imputed data frames.",
+      call. = FALSE
+    )
   }
 
-  # check classes
-  if (!inherits(imp, "mids"))
-    stop("`imp` must be a `mids`-object, as returned by the `mice()`-function.", call. = FALSE)
+  # check if suggested package is available
+  if (is_mids && !requireNamespace("mice", quietly = TRUE)) {
+    stop("Package `mice` needed for this function to work. Please install it.", call. = FALSE)
+  }
 
   if (!is.data.frame(dat))
     stop("`dat` must be data frame.", call. = FALSE)
@@ -105,16 +116,28 @@ merge_imputations <- function(dat, imp, ori = NULL, summary = c("none", "dens", 
   imputed.dat <- data.frame()
   analyse <- list()
 
+  # list of imputed data frames, and the information which variables were imputed
+  if (is_mids) {
+    imputations <- lapply(seq_len(imp$m), function(x) mice::complete(imp, action = x))
+    was_imputed <- !vapply(imp$method, sjmisc::is_empty, logical(1))
+  } else {
+    imputations <- if (is_amelia) imp$imputations else imp
+    imputations <- unname(imputations)
+    # `amelia` and list objects have no method, all variables with missings
+    # in the original data are merged
+    was_imputed <- vapply(dat, anyNA, logical(1))
+  }
+
   # make sure we have a valid range
   merge.steps <- seq_len(ncol(dat))
-  if (length(merge.steps) > length(imp$method)) merge.steps <- 1:length(imp$method)
+  if (length(merge.steps) > length(was_imputed)) merge.steps <- seq_along(was_imputed)
 
   # iterate all variables of data frame that has missing values
 
   for (i in merge.steps) {
 
     # check if current variable was imputed or not
-    if (!sjmisc::is_empty(imp$method[i])) {
+    if (was_imputed[[i]]) {
 
       # copy indices of missing values from original variable
       miss_inc <- which(is.na(dat[[i]]))
@@ -123,8 +146,8 @@ merge_imputations <- function(dat, imp, ori = NULL, summary = c("none", "dens", 
       # create a new data frame from all imputation steps, where only the
       # imputations of the current variables are in
 
-      miss_inc_dat <- as.data.frame(lapply(seq_len(imp$m), function(x) {
-        mice::complete(imp, action = x)[[i]]
+      miss_inc_dat <- as.data.frame(lapply(imputations, function(x) {
+        x[[i]]
       }), stringsAsFactors = FALSE)
 
 

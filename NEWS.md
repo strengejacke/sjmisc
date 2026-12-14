@@ -1,5 +1,9 @@
 # sjmisc 2.8.11
 
+* `merge_imputations()` accepts `amelia` objects and lists of imputed data frames
+  (such as the result of `missMDA::MIPCA()`) as `imp`, in addition to `mids`
+  objects (#129).
+
 * `frq()` accepts negated selections such as `-starts_with("s")`, as in
   `dplyr::select()` (#132).
 

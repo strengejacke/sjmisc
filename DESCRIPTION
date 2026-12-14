@@ -27,6 +27,7 @@ Imports:
     tidyselect,
     utils
 Suggests:
+    Amelia,
     ggplot2,
     graphics,
     haven (>= 2.0.0),
