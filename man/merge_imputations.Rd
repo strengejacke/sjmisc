@@ -17,7 +17,10 @@ merge_imputations(
 \code{\link[mice]{mice}}-function call.}
 
 \item{imp}{The \code{\link[mice:mids-class]{mice::mids()}}-object with the imputed data frames
-from \code{dat}.}
+from \code{dat}. Alternatively, an \code{amelia}-object from
+\code{Amelia::amelia()}, or a list of imputed data frames (for
+example \code{res.MI} from \code{missMDA::MIPCA()}). For these two,
+all variables with missing values in \code{dat} are merged.}
 
 \item{ori}{Optional, if \code{ori} is specified, the imputed variables are
 appended to this data frame; else, a new data frame with the imputed
