@@ -24,3 +24,17 @@ test_that("merge_imputations accepts amelia objects", {
 test_that("merge_imputations rejects other objects", {
   expect_error(merge_imputations(mtcars, 1), "`imp` must be")
 })
+
+test_that("merge_imputations matches list input by variable name", {
+  skip_if_not_installed("mice")
+  imp <- mice::mice(mice::nhanes, m = 3, maxit = 2, printFlag = FALSE, seed = 1)
+  imp_list <- lapply(1:3, function(i) mice::complete(imp, i))
+  reordered <- lapply(imp_list, function(d) d[, c("chl", "hyp", "bmi", "age")])
+  expect_identical(
+    merge_imputations(mice::nhanes, reordered),
+    merge_imputations(mice::nhanes, imp_list)
+  )
+  # variables with missing values must be present in the imputed data frames
+  partial <- lapply(imp_list, function(d) d[, c("age", "bmi")])
+  expect_error(merge_imputations(mice::nhanes, partial), "hyp, chl")
+})

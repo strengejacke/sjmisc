@@ -126,6 +126,20 @@ merge_imputations <- function(dat, imp, ori = NULL, summary = c("none", "dens", 
     # `amelia` and list objects have no method, all variables with missings
     # in the original data are merged
     was_imputed <- vapply(dat, anyNA, logical(1))
+    # variables are matched by name, not by position
+    missing_vars <- setdiff(
+      colnames(dat)[was_imputed],
+      Reduce(intersect, lapply(imputations, colnames))
+    )
+    if (length(missing_vars) > 0) {
+      stop(
+        paste0(
+          "The imputed data frames do not contain the following variable(s) of `dat` that have missing values: ",
+          toString(missing_vars), "."
+        ),
+        call. = FALSE
+      )
+    }
   }
 
   # make sure we have a valid range
@@ -146,8 +160,10 @@ merge_imputations <- function(dat, imp, ori = NULL, summary = c("none", "dens", 
       # create a new data frame from all imputation steps, where only the
       # imputations of the current variables are in
 
+      # (mids: same column order as `dat`; other input: matched by name)
+      imp_var <- if (is_mids) i else colnames(dat)[i]
       miss_inc_dat <- as.data.frame(lapply(imputations, function(x) {
-        x[[i]]
+        x[[imp_var]]
       }), stringsAsFactors = FALSE)
 
 
